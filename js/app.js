@@ -158,7 +158,7 @@ window.L9App = function (lib) {
       if (S.target) {
         const inPath = id === S.target || current.has(id) || future.has(id) || look.has(id);
         if (!inPath) a = p.isBody ? Math.min(a, S.bodyMode === 'solid' ? 0.2 : a) : 0.15;
-        if (future.has(id) && p.isBody) a = Math.max(a, S.bodyMode === 'hide' ? 0.25 : a);
+        if (future.has(id) && p.isBody) a = S.bodyMode === 'hide' ? 0.25 : Math.min(a, 0.4);
         if (removed.has(id)) {
           off = 1;
           a = p.hAxis ? (p.isBody ? Math.max(0.18, Math.min(bodyA, 0.45)) : 0.4) : 0.05;
