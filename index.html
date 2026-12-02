@@ -125,6 +125,10 @@ button { cursor: pointer; }
 .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 .quick button { background: rgba(82, 212, 255, 0.08); border: 0; box-shadow: inset 0 0 0 1px var(--line-2); padding: 6px 10px; font-size: 13px; color: var(--fg); }
 .quick button:hover { box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan); }
+.paints { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.paints span { font: 600 10px/1 var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; margin-right: 4px; }
+.paints button { width: 26px; height: 26px; border: 0; padding: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); }
+.paints button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--cyan); }
 .how { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
 .how li { display: grid; grid-template-columns: 22px 1fr; }
 .how li b { font: 600 11px/1.6 var(--f-mono); color: var(--cyan); }
@@ -204,9 +208,9 @@ button { cursor: pointer; }
   <div class="brand"><b>LANCER <i>IX</i></b><span>CS3A · 4G18 1.6 · МКПП-5 · 2004</span></div>
   <div class="seg" role="group" aria-label="Кузов">
     <span>Кузов</span>
-    <button id="m-xray" data-mode="xray" aria-pressed="true">Рентген</button>
-    <button id="m-solid" data-mode="solid" aria-pressed="false">Сплошной</button>
-    <button id="m-hide" data-mode="hide" aria-pressed="false">Скрыть</button>
+    <button id="m-solid" data-mode="solid" aria-pressed="true">Внешний вид</button>
+    <button id="m-xray" data-mode="xray" aria-pressed="false">Рентген</button>
+    <button id="m-hide" data-mode="hide" aria-pressed="false">Без кузова</button>
   </div>
   <button class="btn opt" id="b-spec">Паспорт</button>
   <button class="btn opt" id="b-src">Источники</button>
