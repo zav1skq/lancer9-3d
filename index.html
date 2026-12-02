@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lancer IX 3D-атлас</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Полноэкранная 3D-сцена, поверх — HUD: слева каталог деталей, справа карточка с путём доступа, снизу плеер шагов. */
+:root {
+  --bg: #05070b;
+  --panel: rgba(9, 13, 19, 0.84);
+  --panel-solid: #0a0f16;
+  --line: rgba(98, 186, 255, 0.16);
+  --line-2: rgba(98, 186, 255, 0.34);
+  --fg: #e2eaf3;
+  --muted: #8494a8;
+  --dim: #56647a;
+  --cyan: #52d4ff;
+  --red: #ff3048;
+  --amber: #ffb340;
+  --f-display: 'Unbounded', 'Exo 2', system-ui, sans-serif;
+  --f-ui: 'Exo 2', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono: 'JetBrains Mono', ui-monospace, 'Consolas', monospace;
+  --cut: 12px;
+  --top: calc(env(safe-area-inset-top, 0px) + 12px);
+  --side-l: max(12px, env(safe-area-inset-left, 0px));
+  --side-r: max(12px, env(safe-area-inset-right, 0px));
+  --bot: calc(env(safe-area-inset-bottom, 0px) + 12px);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); overflow: hidden; font: 14px/1.45 var(--f-ui); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+
+.hud { position: fixed; z-index: 5; background: var(--panel); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px var(--line);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+
+/* ---- верхняя панель ---- */
+#top { top: var(--top); left: var(--side-l); right: var(--side-r); display: flex; align-items: center; gap: 14px; padding: 8px 10px 8px 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin-right: auto; }
+.brand b { font: 700 17px/1 var(--f-display); letter-spacing: 0.06em; }
+.brand b i { font-style: normal; color: var(--red); }
+.brand span { font: 400 11px/1.2 var(--f-mono); color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg { display: inline-flex; box-shadow: inset 0 0 0 1px var(--line-2); }
+.seg span { font: 600 10px/1 var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; padding: 0 10px; align-self: center; }
+.seg button { background: none; border: 0; padding: 7px 11px; font-weight: 600; font-size: 13px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: rgba(82, 212, 255, 0.14); color: var(--cyan); box-shadow: inset 0 -2px 0 var(--cyan); }
+.btn { background: none; border: 0; box-shadow: inset 0 0 0 1px var(--line-2); padding: 7px 12px; font-weight: 600; font-size: 13px; color: var(--fg); }
+.btn:hover { box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan); }
+.btn.ghost { box-shadow: none; color: var(--muted); }
+#toggleList { display: none; }
+
+/* ---- каталог ---- */
+#catalog { top: calc(var(--top) + 62px); left: var(--side-l); bottom: var(--bot); width: 300px; display: flex; flex-direction: column; }
+.cat-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.cat-head h2 { margin: 0 0 10px; font: 600 11px/1 var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; display: flex; justify-content: space-between; }
+.search { width: 100%; background: rgba(255, 255, 255, 0.03); border: 0; box-shadow: inset 0 0 0 1px var(--line-2); padding: 9px 12px; outline: none; }
+.search:focus { box-shadow: inset 0 0 0 1px var(--cyan); }
+.search::placeholder { color: var(--dim); }
+#list { overflow: auto; padding: 6px 0 16px; flex: 1; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.grp { padding: 10px 16px 2px; font: 600 10.5px/1.2 var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; display: flex; justify-content: space-between; }
+.item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 16px 6px 26px; color: #c3cfdc; position: relative; font-size: 13.5px; }
+.item::before { content: ""; position: absolute; left: 14px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; background: var(--dim); transform: rotate(45deg); }
+.item:hover { color: var(--fg); background: rgba(82, 212, 255, 0.06); }
+.item.on { color: var(--fg); background: linear-gradient(90deg, rgba(255, 48, 72, 0.18), transparent); }
+.item.on::before { background: var(--red); box-shadow: 0 0 8px var(--red); }
+.item.path::before { background: var(--amber); }
+.empty { padding: 16px; color: var(--muted); }
+
+/* ---- карточка ---- */
+#card { top: calc(var(--top) + 62px); right: var(--side-r); width: 400px; max-height: calc(100% - var(--top) - 62px - var(--bot) - 86px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+.c-in { padding: 18px 20px 20px; display: grid; gap: 14px; }
+.c-top { display: flex; gap: 12px; align-items: flex-start; }
+.c-top > div { flex: 1; min-width: 0; }
+.eyebrow { font: 600 10.5px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--cyan); }
+.c-top h1 { margin: 8px 0 0; font: 700 19px/1.25 var(--f-display); letter-spacing: 0.01em; text-wrap: balance; }
+.x { background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; padding: 2px 6px; }
+.x:hover { color: var(--fg); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); box-shadow: 0 0 0 1px var(--line); }
+.facts div { background: var(--panel-solid); padding: 8px 10px; min-width: 0; }
+.facts dt { font: 600 9.5px/1 var(--f-mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 5px; }
+.facts dd { margin: 0; font-weight: 600; font-size: 13px; }
+.dots { letter-spacing: 2px; color: var(--amber); font-family: var(--f-mono); }
+.dots i { font-style: normal; color: var(--dim); }
+.where { margin: 0; color: #c9d4df; }
+.oem { font: 600 12.5px/1.4 var(--f-mono); color: var(--fg); padding: 8px 10px; box-shadow: inset 2px 0 0 var(--cyan); background: rgba(82, 212, 255, 0.06); }
+.oem small { display: block; font: 400 10px/1.3 var(--f-mono); color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 3px; }
+.spec { margin: 0; font-size: 13px; color: #c9d4df; padding: 8px 10px; background: rgba(255, 179, 64, 0.06); box-shadow: inset 2px 0 0 var(--amber); }
+.h3 { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 0 -4px; }
+.h3 b { font: 700 12px/1 var(--f-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.h3 span { font: 400 11px/1 var(--f-mono); color: var(--muted); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.steps li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; padding: 9px 10px 9px 8px; cursor: pointer; position: relative; color: #b9c5d2; }
+.steps li:hover { background: rgba(255, 255, 255, 0.03); }
+.steps .n { font: 600 12px/1.5 var(--f-mono); color: var(--dim); text-align: right; }
+.steps p { margin: 0; font-size: 13.5px; }
+.steps li.done { color: var(--muted); }
+.steps li.done .n { color: var(--cyan); }
+.steps li.done .n::after { content: " ✓"; }
+.steps li.cur { background: rgba(255, 179, 64, 0.1); color: var(--fg); box-shadow: inset 2px 0 0 var(--amber); }
+.steps li.cur .n { color: var(--amber); }
+.steps li.final.cur { background: rgba(255, 48, 72, 0.12); box-shadow: inset 2px 0 0 var(--red); }
+.steps li.final.cur .n { color: var(--red); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.tag { font: 500 11.5px/1 var(--f-ui); background: rgba(255, 179, 64, 0.1); color: var(--amber); border: 0; padding: 4px 7px; }
+.tag.see { background: rgba(82, 212, 255, 0.1); color: var(--cyan); }
+.tag:hover { filter: brightness(1.3); }
+.note { margin: 0; font-size: 12.5px; color: var(--muted); padding-left: 10px; box-shadow: inset 1px 0 0 var(--line-2); }
+.srcs { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+.srcs b { font: 600 9.5px/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+.srcs a { color: #9ccfe8; text-decoration: none; overflow-wrap: anywhere; }
+.srcs a:hover { text-decoration: underline; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; display: inline-block; transform: rotate(45deg); }
+.hint p { margin: 0; color: #c9d4df; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick button { background: rgba(82, 212, 255, 0.08); border: 0; box-shadow: inset 0 0 0 1px var(--line-2); padding: 6px 10px; font-size: 13px; color: var(--fg); }
+.quick button:hover { box-shadow: inset 0 0 0 1px var(--cyan); color: var(--cyan); }
+.how { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.how li { display: grid; grid-template-columns: 22px 1fr; }
+.how li b { font: 600 11px/1.6 var(--f-mono); color: var(--cyan); }
+.disc { font-size: 11.5px; color: var(--dim); margin: 0; }
+.only-m { display: none; }
+@media (max-width: 860px) { .only-m { display: flex; } }
+
+/* ---- плеер ---- */
+#player { left: 50%; transform: translateX(-50%); bottom: var(--bot); display: flex; align-items: center; gap: 6px; padding: 8px 10px; width: min(560px, calc(100% - 2 * 12px)); }
+#player[hidden] { display: none !important; }
+#player .btn { padding: 8px 12px; }
+#player .play { background: var(--amber); color: #1a1104; box-shadow: none; min-width: 156px; font-weight: 700; }
+#player .play:hover { filter: brightness(1.1); color: #1a1104; }
+.prog { flex: 1; min-width: 60px; display: grid; gap: 5px; padding: 0 6px; }
+.prog span { font: 600 11px/1 var(--f-mono); color: var(--muted); letter-spacing: 0.06em; white-space: nowrap; }
+.bar { height: 3px; background: var(--line); position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--amber), var(--red)); width: 0; transition: width 0.4s; }
+
+/* ---- подсказки на сцене ---- */
+#tip, #tag { position: fixed; z-index: 4; pointer-events: none; font: 600 12px/1.2 var(--f-ui); padding: 5px 8px; white-space: nowrap; }
+#tip { background: rgba(5, 8, 12, 0.9); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--fg); transform: translate(14px, 14px); }
+#tip small { display: block; font: 400 10px/1.3 var(--f-mono); color: var(--muted); margin-top: 2px; }
+#tag { color: #fff; background: rgba(255, 48, 72, 0.88); transform: translate(-50%, -150%); clip-path: polygon(0 0, 100% 0, 100% 100%, 55% 100%, 50% 130%, 45% 100%, 0 100%); padding-bottom: 6px; }
+
+/* ---- модальные окна ---- */
+.modal { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(2, 4, 7, 0.6); padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px)); }
+.modal > div { width: min(560px, 100%); max-height: 86vh; overflow: auto; position: relative; }
+.modal .hud { position: relative; }
+.m-in { padding: 22px 24px; display: grid; gap: 12px; }
+.m-in h2 { margin: 0; font: 700 16px/1.3 var(--f-display); letter-spacing: 0.02em; }
+.m-in .x { position: absolute; right: 10px; top: 10px; }
+.kv { display: grid; grid-template-columns: minmax(110px, 38%) 1fr; gap: 0; margin: 0; }
+.kv dt, .kv dd { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.kv dt { color: var(--muted); font-size: 13px; }
+.kv dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.slist { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 13px; }
+.slist a { color: #9ccfe8; overflow-wrap: anywhere; }
+.slist span { display: block; color: var(--muted); font-size: 12px; }
+
+#boot { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: var(--bg); font: 600 12px/1 var(--f-mono); letter-spacing: 0.2em; color: var(--cyan); text-transform: uppercase; transition: opacity 0.6s; }
+#boot.off { opacity: 0; pointer-events: none; }
+#boot b { display: block; font: 700 22px/1 var(--f-display); letter-spacing: 0.1em; color: var(--fg); margin-bottom: 14px; text-align: center; }
+
+/* ---- телефон ---- */
+@media (max-width: 860px) {
+  #top { padding: 8px 8px 8px 12px; gap: 8px; }
+  .brand span { display: none; }
+  .brand b { font-size: 15px; }
+  #toggleList { display: inline-block; }
+  .seg span { display: none; }
+  .seg button { padding: 7px 9px; }
+  #top .btn.opt { display: none; }
+  #catalog { top: calc(var(--top) + 56px); width: min(340px, calc(100% - 24px)); z-index: 8; bottom: var(--bot); transform: translateX(calc(-100% - 24px)); transition: transform 0.3s; }
+  body.list-open #catalog { transform: none; }
+  #card { top: auto; bottom: 0; left: 0; right: 0; width: auto; max-height: 46%; --cut: 0px; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 66px); box-shadow: inset 0 1px 0 var(--line-2); }
+  .c-in { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); gap: 12px; }
+  #card.mini { max-height: 30%; }
+  #player { z-index: 7; width: calc(100% - 24px); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+  #player .play { min-width: 0; flex: 1; }
+  .prog { display: none; }
+  .facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #tag { font-size: 11px; }
+}
+@media (max-width: 860px) and (orientation: landscape) and (max-height: 500px) {
+  #card { left: auto; width: 46%; top: calc(var(--top) + 56px); max-height: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="3D-модель Mitsubishi Lancer IX" tabindex="0"></canvas>
+
+<header id="top" class="hud">
+  <button class="btn" id="toggleList" aria-controls="catalog">☰ Детали</button>
+  <div class="brand"><b>LANCER <i>IX</i></b><span>CS3A · 4G18 1.6 · МКПП-5 · 2004</span></div>
+  <div class="seg" role="group" aria-label="Кузов">
+    <span>Кузов</span>
+    <button id="m-xray" data-mode="xray" aria-pressed="true">Рентген</button>
+    <button id="m-solid" data-mode="solid" aria-pressed="false">Сплошной</button>
+    <button id="m-hide" data-mode="hide" aria-pressed="false">Скрыть</button>
+  </div>
+  <button class="btn opt" id="b-spec">Паспорт</button>
+  <button class="btn opt" id="b-src">Источники</button>
+  <button class="btn ghost" id="b-view" title="Сбросить вид">⟲ Вид</button>
+</header>
+
+<aside id="catalog" class="hud" aria-label="Каталог деталей">
+  <div class="cat-head">
+    <h2><span>Детали</span><span id="count"></span></h2>
+    <input id="q" class="search" type="search" placeholder="Найти: термостат, ГРМ, колодки…" autocomplete="off">
+  </div>
+  <nav id="list"></nav>
+</aside>
+
+<section id="card" class="hud" aria-live="polite"></section>
+
+<div id="player" class="hud" hidden>
+  <button class="btn ghost" id="p-reset" title="Собрать обратно">⟲</button>
+  <button class="btn" id="p-prev" aria-label="Предыдущий шаг">◀</button>
+  <button class="btn play" id="p-play">▶ Показать путь</button>
+  <button class="btn" id="p-next" aria-label="Следующий шаг">▶</button>
+  <div class="prog"><span id="p-label">Шаг 0 / 0</span><div class="bar"><i id="p-bar"></i></div></div>
+</div>
+
+<div id="tip" hidden></div>
+<div id="tag" hidden></div>
+
+<div class="modal" id="mod-spec" hidden><div class="hud"><div class="m-in">
+  <button class="x" data-close aria-label="Закрыть">×</button>
+  <h2>Паспорт машины</h2>
+  <dl class="kv" id="spec"></dl>
+  <p class="disc">Цифры — из каталога auto.ru и сервисных материалов; у разных версий габариты чуть отличаются. Точные номера запчастей проверяйте по VIN.</p>
+</div></div></div>
+
+<div class="modal" id="mod-src" hidden><div class="hud"><div class="m-in">
+  <button class="x" data-close aria-label="Закрыть">×</button>
+  <h2>Откуда данные</h2>
+  <ul class="slist" id="srcs"></ul>
+  <p class="disc">Официальный сайт ММС Рус Lancer IX уже не показывает, а онлайн-каталоги оригинальных номеров (amayama, partsouq) закрыты для автоматического чтения. Поэтому основная база — заводской по структуре мануал Lancer 9 (моторы 4G15/4G93, у 4G18 то же семейство 4G1) и отчёты по 4G18. Модель схематичная: расположение узлов повторяет реальную компоновку, но формы упрощены.</p>
+</div></div></div>
+
+<div id="boot"><div><b>LANCER IX</b>Сборка модели…</div></div>
+
+<script src="js/data.js"></script>
+<script src="js/model.js"></script>
+<script src="js/app.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+try {
+  window.L9App({ THREE, OrbitControls, RoundedBoxGeometry, mergeGeometries, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment });
+} catch (e) {
+  console.error(e);
+  document.getElementById('boot').innerHTML = '<div style="max-width:420px;text-align:center;line-height:1.6;letter-spacing:0;text-transform:none;font-family:var(--f-ui)"><b>Не удалось запустить 3D</b>Браузеру нужен WebGL. Попробуйте открыть страницу в свежем Chrome, Edge или Safari.</div>';
+}
+</script>
+</body>
+</html>
