@@ -1,7 +1,7 @@
 /* Lancer IX 3D-атлас: сцена, выбор детали, анимация пути доступа. */
 window.L9App = async function (lib) {
   const { THREE, OrbitControls, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment } = lib;
-  const GLB_URL = 'models/lancer9.glb?v=2';
+  const GLB_URL = 'models/lancer9.glb?v=6';
   const D = window.L9DATA;
   const V3 = THREE.Vector3;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,7 +45,9 @@ window.L9App = async function (lib) {
     for (const id in model.parts) { let i = 0; model.parts[id].traverse(o => { if (o.isMesh) o.name = id + '__' + (i++); }); }
     model.root.updateMatrixWorld(true);
     let swapped = 0, glb = 'нет';
-    if (lib.GLTFLoader && lib.DRACOLoader) {
+    // ?noglb — встроенная модель без замены (нужно для выгрузки в Blender), ?nomerge — без объединения кусков
+    const flags = new URLSearchParams(location.search);
+    if (lib.GLTFLoader && lib.DRACOLoader && !flags.has('noglb')) {
       setBoot('Загрузка модели…');
       const draco = new lib.DRACOLoader();
       draco.setDecoderPath('lib/draco/');
@@ -80,7 +82,7 @@ window.L9App = async function (lib) {
     }
     setBoot('Сборка модели…');
     let before = 0, after = 0;
-    for (const id in model.parts) { const r = mergePart(model.parts[id]); before += r[0]; after += r[1]; }
+    if (!flags.has('nomerge')) for (const id in model.parts) { const r = mergePart(model.parts[id]); before += r[0]; after += r[1]; }
     return { glb, swapped, meshesBefore: before, meshesAfter: after };
   }
 
@@ -214,7 +216,7 @@ window.L9App = async function (lib) {
 
   /* ---------------- состояние ---------------- */
   // view: 'explode' — машина разлетается вокруг выбранной детали; 'path' — пошаговый путь доступа
-  const S = { bodyMode: 'solid', target: null, steps: [], step: -1, playing: false, timer: 0, hover: null, view: 'explode', explodeAll: false };
+  const S = { bodyMode: 'solid', target: null, steps: [], step: -1, playing: false, timer: 0, hover: null, view: 'explode', explodeAll: false, hoodOpen: false };
   const STEP_T = 2.9;
 
   function buildSteps(id) {
@@ -307,6 +309,8 @@ window.L9App = async function (lib) {
       }
       p.aT = a; p.offT = off; p.glowT = glow; p.glowCol.copy(col);
     }
+    // капот, открытый кликом, остаётся открытым
+    if (S.hoodOpen && PT.hood) PT.hood.offT = Math.max(PT.hood.offT, 1);
     olTarget.selectedObjects = S.target ? [PT[S.target].obj] : [];
     olPath.selectedObjects = [...current].map(id => PT[id].obj);
   }
@@ -514,7 +518,7 @@ window.L9App = async function (lib) {
         <div class="c-top"><div><div class="eyebrow">Как пользоваться</div><h1>Выберите деталь</h1></div></div>
         <p>Нажмите на любой узел модели или найдите его в списке. Покажу, где он стоит и что снять по порядку, чтобы до него добраться. Чтобы кликать по узлам внутри, включите «Рентген».</p>
         <div class="paints"><span>Цвет</span>${PAINTS.map(([n, c]) => `<button data-paint="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === paint}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
-        <ol class="how"><li><b>01</b>Клик по детали — машина разлетится вокруг неё, а сама деталь останется на месте под красным маркером.</li><li><b>02</b>«Как добраться» — машина соберётся, и мешающие детали по шагам подсветятся и уедут. Шаги листаются стрелками ← →.</li><li><b>03</b>«Разобрать машину» — вся машина в разлёте, по деталям можно кликать.</li></ol>
+        <ol class="how"><li><b>01</b>Клик по детали — машина разлетится вокруг неё, а сама деталь останется на месте под красным маркером.</li><li><b>02</b>«Как добраться» — машина соберётся, и мешающие детали по шагам подсветятся и уедут. Шаги листаются стрелками ← →.</li><li><b>03</b>«Разобрать машину» — вся машина в разлёте, по деталям можно кликать.</li><li><b>04</b>Клик по капоту открывает его, камера переезжает к мотору. Ещё клик — закрыть.</li></ol>
         <div class="quick">${QUICK.filter(id => PT[id]).map(id => `<button data-go="${id}">${esc(nameOf(id).replace(/ \(.*\)/, ''))}</button>`).join('')}</div>
         <p class="disc">Модель схематичная: узлы стоят на своих местах, формы упрощены. Моменты и номера сверяйте по VIN.</p>
         <div class="quick only-m"><button data-modal="#mod-spec">Паспорт машины</button><button data-modal="#mod-src">Источники</button></div>
@@ -641,8 +645,15 @@ window.L9App = async function (lib) {
   canvas.addEventListener('pointerup', e => {
     if (Math.hypot(e.clientX - ptr.downX, e.clientY - ptr.downY) > 6 || performance.now() - ptr.downT > 600) return;
     const id = pick(e.clientX, e.clientY);
+    // клик по капоту — открыть/закрыть и заглянуть в моторный отсек сверху
+    if (id === 'hood' && !(S.target && S.view === 'explode')) { toggleHood(); return; }
     if (id) select(id);
   });
+  function toggleHood(open = !S.hoodOpen) {
+    S.hoodOpen = open;
+    applyState(); markDirty(1.5);
+    if (open) flyTo(new V3(1.42, 0.68, 0), new V3(3.3, 2.3, -0.4), 1.1);
+  }
 
   /* ---------------- маркер выбранной детали ---------------- */
   const pinMat = (o) => new THREE.MeshBasicMaterial({ color: 0xff3048, transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
@@ -683,7 +694,8 @@ window.L9App = async function (lib) {
       S.hover = id;
       if (id) {
         tip.hidden = false;
-        tip.innerHTML = `${esc(nameOf(id))}<small>${esc(sysName[D.parts[id].sys] || '')}</small>`;
+        const sub = id === 'hood' && !(S.target && S.view === 'explode') ? (S.hoodOpen ? 'клик — закрыть капот' : 'клик — открыть капот') : (sysName[D.parts[id].sys] || '');
+        tip.innerHTML = `${esc(nameOf(id))}<small>${esc(sub)}</small>`;
         tip.style.left = ptr.x + 'px'; tip.style.top = ptr.y + 'px';
         canvas.style.cursor = 'pointer';
       } else { tip.hidden = true; canvas.style.cursor = ''; }
