@@ -58,7 +58,8 @@ button { cursor: pointer; }
 .btn.ghost { box-shadow: none; color: var(--muted); }
 #toggleList { display: none; }
 .btn[aria-pressed="true"] { background: rgba(255, 48, 72, 0.16); color: #ff8090; box-shadow: inset 0 0 0 1px var(--red); }
-#b-explode { white-space: nowrap; }
+#b-explode, #b-low { white-space: nowrap; }
+#b-low[aria-pressed="true"] { background: rgba(82, 212, 255, 0.14); color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); }
 
 /* ---- каталог ---- */
 #catalog { top: calc(var(--top) + 62px); left: var(--side-l); bottom: var(--bot); width: 300px; display: flex; flex-direction: column; }
@@ -215,6 +216,7 @@ button { cursor: pointer; }
     <button id="m-hide" data-mode="hide" aria-pressed="false">Без кузова</button>
   </div>
   <button class="btn" id="b-explode" aria-pressed="false">Разобрать машину</button>
+  <button class="btn" id="b-low" aria-pressed="false" title="Ниже нагрузка на видеокарту: меньше разрешение, без частиц и свечения">Экономно</button>
   <button class="btn opt" id="b-spec">Паспорт</button>
   <button class="btn opt" id="b-src">Источники</button>
   <button class="btn ghost" id="b-view" title="Сбросить вид">⟲ Вид</button>
@@ -258,9 +260,9 @@ button { cursor: pointer; }
 
 <div id="boot"><div><b>LANCER IX</b>Сборка модели…</div></div>
 
-<script src="js/data.js?v=5"></script>
-<script src="js/model.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/data.js?v=6"></script>
+<script src="js/model.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -277,12 +279,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { OutlinePass } from 'three/addons/postprocessing/OutlinePass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-try {
-  window.L9App({ THREE, OrbitControls, RoundedBoxGeometry, mergeGeometries, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment });
-} catch (e) {
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+const fail = (e) => {
   console.error(e);
   document.getElementById('boot').innerHTML = '<div style="max-width:420px;text-align:center;line-height:1.6;letter-spacing:0;text-transform:none;font-family:var(--f-ui)"><b>Не удалось запустить 3D</b>Браузеру нужен WebGL. Попробуйте открыть страницу в свежем Chrome, Edge или Safari.</div>';
-}
+};
+try {
+  Promise.resolve(window.L9App({ THREE, OrbitControls, RoundedBoxGeometry, mergeGeometries, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment, GLTFLoader, DRACOLoader })).catch(fail);
+} catch (e) { fail(e); }
 </script>
 </body>
 </html>
