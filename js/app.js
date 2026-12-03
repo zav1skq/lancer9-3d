@@ -418,7 +418,9 @@ window.L9App = async function (lib) {
     S.target = null; S.steps = []; S.step = -1; S.view = 'path'; stopPlay();
     computeExplode(); applyState(); renderCard(); markList(); updatePlayer();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
-    requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); homeView(); });
+    // камера остаётся где была — не сбрасываем вид после крестика (для общего вида есть кнопка «↺ Вид»)
+    fly.t = 1;
+    requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); });
   }
   // разлёт вокруг выбранной детали (вкл) или сборка обратно для пошагового пути (выкл)
   function setView(v) {
