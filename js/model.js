@@ -403,6 +403,65 @@ window.L9Model = function (lib) {
     ...[0.03, 0.12, 0.21, 0.30].map(z => box(0.30, 0.02, 0.012, M.iron, EX, 0.62, z, 0.004))
   ), mv([0, 1, 0], 0.6));
   part('cyl-head', box(0.26, 0.13, 0.42, M.alu, EX, 0.815, 0.14, 0.015), mv([0, 1, 0], 0.5));
+
+  /* ---- внутренности мотора (полный разбор, по капремонту 4G18 из ролика) ---- */
+  part('head-gasket', box(0.27, 0.004, 0.42, M.steel, EX, 0.752, 0.14, 0.001), mv([0, 1, 0], 0.4));
+  part('head-bolts', grp(...[-0.10, 0.10].flatMap(dx => [-0.035, 0.05, 0.14, 0.23, 0.315].map(z => grp(
+    cyl(0.006, 0.16, M.steel, 'y', EX + dx, 0.80, z, 8),
+    cyl(0.011, 0.008, M.steel, 'y', EX + dx, 0.884, z, 6)
+  )))), mv([0, 1, 0], 0.5));
+  part('camshaft', grp(
+    cyl(0.014, 0.44, M.steel, 'z', EX, 0.855, 0.14, 16),
+    ...CYLZ.flatMap(z => [-0.016, 0.016].map(dz => { const l = cyl(0.021, 0.012, M.steel, 'z', EX, 0.86, z + dz, 12); l.scale.set(0.75, 1.15, 1); return l; }))
+  ), mv([0, 1, 0], 0.55));
+  part('rockers', grp(
+    cyl(0.007, 0.42, M.steel, 'z', EX - 0.035, 0.878, 0.14, 10),
+    cyl(0.007, 0.42, M.steel, 'z', EX + 0.035, 0.878, 0.14, 10),
+    ...CYLZ.flatMap(z => [-1, 1].flatMap(sx => [-0.016, 0.016].map(dz => grp(
+      box(0.05, 0.012, 0.014, M.iron, EX + sx * 0.03, 0.872, z + dz, 0.003),
+      cyl(0.006, 0.014, M.copper, 'y', EX + sx * 0.05, 0.866, z + dz, 8)
+    ))))
+  ), mv([0, 1, 0], 0.45));
+  part('valves', grp(...CYLZ.flatMap(z => [-1, 1].flatMap(sx => [-0.016, 0.016].map(dz => grp(
+    cylBetween([EX + sx * 0.03, 0.765, z + dz], [EX + sx * 0.05, 0.858, z + dz], 0.0035, M.steel, 6),
+    cyl(0.013, 0.003, M.steel, 'y', EX + sx * 0.03, 0.764, z + dz, 12),
+    cyl(0.009, 0.034, M.yellow, 'y', EX + sx * 0.045, 0.835, z + dz, 8)
+  ))))), mv([0, 1, 0], 0.4));
+  part('plug-seals', grp(...CYLZ.map(z => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 18), M.rubber); r.rotation.x = PI / 2; r.position.set(EX, 0.94, z); return r; })), mv([0, 1, 0], 0.25));
+  part('pcv-hose', grp(
+    cyl(0.01, 0.025, M.black, 'y', EX - 0.06, 0.96, 0.30, 10),
+    tube([[EX - 0.06, 0.97, 0.30], [1.36, 0.985, 0.31], [1.26, 0.90, 0.28], [1.20, 0.835, 0.24]], 0.007, M.hose, false, 24, 6)
+  ), mv([0, 1, 0], 0.2));
+  // поршни: 1-й и 4-й в ВМТ, 2-й и 3-й внизу
+  const PIN = CYLZ.map((z, i) => (i === 0 || i === 3 ? 1 : -1));
+  part('pistons', grp(...CYLZ.map((z, i) => grp(
+    cyl(0.038, 0.055, M.alu, 'y', EX, PIN[i] > 0 ? 0.69 : 0.605, z, 24),
+    ...[0.012, 0.02].map(dy => { const r = new THREE.Mesh(new THREE.TorusGeometry(0.0382, 0.0015, 4, 28), M.steel); r.rotation.x = PI / 2; r.position.set(EX, (PIN[i] > 0 ? 0.69 : 0.605) + dy, z); return r; })
+  ))), mv([0, 1, 0], 0.6));
+  part('conrods', grp(...CYLZ.map((z, i) => grp(
+    cylBetween([EX, PIN[i] > 0 ? 0.675 : 0.59, z], [EX, CRY + PIN[i] * 0.044, z], 0.009, M.steel, 10),
+    cyl(0.025, 0.022, M.steel, 'z', EX, CRY + PIN[i] * 0.044, z, 18),
+    cyl(0.0225, 0.023, M.copper, 'z', EX, CRY + PIN[i] * 0.044, z, 18)
+  ))), mv([0, -1, 0], 0.45));
+  part('crankshaft', grp(
+    cyl(0.026, 0.46, M.iron, 'z', EX, CRY, 0.14, 18),
+    ...CYLZ.map((z, i) => cyl(0.022, 0.026, M.steel, 'z', EX, CRY + PIN[i] * 0.044, z, 16)),
+    ...CYLZ.flatMap((z, i) => [-0.02, 0.02].map(dz => box(0.075, 0.12, 0.013, M.iron, EX, CRY + PIN[i] * 0.015, z + dz, 0.01))),
+    ...[-0.06, 0.05, 0.14, 0.23, 0.33].map(z => cyl(0.028, 0.012, M.copper, 'z', EX, CRY, z, 18))
+  ), mv([0, -1, 0], 0.5));
+  part('oil-pump', cyl(0.055, 0.02, M.alu, 'z', EX + 0.01, 0.46, 0.345, 24), mv([0, 0, 1], 0.3));
+  part('oil-pickup', grp(
+    tube([[EX, 0.40, 0.18], [EX + 0.02, 0.35, 0.16], [EX + 0.03, 0.318, 0.14]], 0.01, M.steel, false, 16, 8),
+    cyl(0.04, 0.01, M.steel, 'y', EX + 0.03, 0.31, 0.14, 20)
+  ), mv([0, -1, 0], 0.3));
+  part('crank-plate', grp(
+    cyl(0.05, 0.003, M.steel, 'z', EX, CRY, 0.359, 32),
+    ...[0, 1.6, 3.2, 4.8].map(a => box(0.012, 0.012, 0.004, M.steel, EX + Math.cos(a) * 0.055, CRY + Math.sin(a) * 0.055, 0.359, 0.002))
+  ), mv([0, 0, 1], 0.3));
+  part('release-bearing', grp(
+    cyl(0.03, 0.025, M.steel, 'z', EX, CRY, -0.165, 20),
+    box(0.02, 0.12, 0.012, M.iron, EX - 0.05, CRY - 0.01, -0.172, 0.004)
+  ), mv([0, 0, -1], 0.3));
   // по фото: клапанная крышка серебристая (литьё), крышка маслозаливной горловины чёрная спереди справа
   part('valve-cover', grp(
     box(0.20, 0.07, 0.40, M.alu, EX, 0.915, 0.14, 0.03),

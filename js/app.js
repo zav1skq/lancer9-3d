@@ -120,6 +120,7 @@ window.L9App = function (lib) {
       hAxis: rm && rm.type === 'hinge' ? new V3(...rm.axis).normalize() : null,
       mv: rm && rm.type === 'move' ? new V3(...rm.dir).normalize().multiplyScalar(rm.dist) : new V3(0, 0.3, 0),
       a: 1, aT: 1, off: 0, offT: 0, glow: 0, glowT: 0, glowCol: new THREE.Color(), col: new THREE.Color(), la: -1, lg: -1,
+      ex: 0, exT: 0, exVec: new V3(), exClock: 0,
     };
   }
   const IDS = Object.keys(PT).filter(id => D.parts[id]);
@@ -128,7 +129,8 @@ window.L9App = function (lib) {
   const sysName = Object.fromEntries(D.systems);
 
   /* ---------------- состояние ---------------- */
-  const S = { bodyMode: 'solid', target: null, steps: [], step: -1, playing: false, timer: 0, hover: null };
+  // view: 'explode' — машина разлетается вокруг выбранной детали; 'path' — пошаговый путь доступа
+  const S = { bodyMode: 'solid', target: null, steps: [], step: -1, playing: false, timer: 0, hover: null, view: 'explode', explodeAll: false };
   const STEP_T = 2.9;
 
   function buildSteps(id) {
@@ -143,7 +145,56 @@ window.L9App = function (lib) {
     return set;
   }
 
+  // вектор разлёта: волной от выбранной детали и/или от центра машины (полная взрыв-схема)
+  function computeExplode() {
+    const t = S.target && S.view === 'explode' ? PT[S.target] : null;
+    for (const id in PT) {
+      const p = PT[id];
+      const prevT = p.exT;
+      p.exVec.set(0, 0, 0);
+      let delay = 0;
+      if (S.explodeAll) {
+        const o = p.center.clone().sub(CAR_C);
+        const dir = new V3(o.x * 0.8, o.y * 1.5 + 0.22, o.z * 1.6);
+        if (dir.lengthSq() < 1e-4) dir.set(0, 1, 0);
+        dir.normalize();
+        p.exVec.addScaledVector(dir, 0.3 + o.length() * 0.55 + (p.isBody ? 0.75 : 0));
+        delay = o.length() * 0.12;
+      }
+      if (t && id !== S.target) {
+        const d = p.center.clone().sub(t.center);
+        const dist = d.length();
+        if (dist < 1e-3) d.set(0, 1, 0);
+        d.normalize();
+        const out = p.center.clone().sub(CAR_C);
+        if (out.lengthSq() > 1e-4) out.normalize();
+        const dir = d.multiplyScalar(0.72).addScaledVector(out, 0.28); dir.y += 0.18; dir.normalize();
+        p.exVec.addScaledVector(dir, 0.22 + 1.5 * Math.exp(-dist / 0.75) + (p.isBody ? 0.55 : 0));
+        delay = dist * 0.17;
+      }
+      p.exT = p.exVec.lengthSq() > 0 ? 1 : 0;
+      if (p.exT !== prevT) p.exClock = p.exT ? (reduce ? 0 : delay) : 0;
+    }
+  }
+  // текущее (или конечное) смещение детали от её места
+  function offNow(p, final) {
+    const o = p.exVec.clone().multiplyScalar(final ? p.exT : p.ex);
+    if (!p.hAxis) o.addScaledVector(p.mv, final ? p.offT : p.off);
+    return o;
+  }
+
   function applyState() {
+    if (S.target && S.view === 'explode') {
+      for (const id in PT) {
+        const p = PT[id];
+        const me = id === S.target;
+        p.aT = me ? 1 : p.isBody ? (S.bodyMode === 'hide' ? 0 : 0.28) : 0.55;
+        p.offT = 0; p.glowT = me ? 1 : 0; p.glowCol.copy(me ? RED : BLACK);
+      }
+      olTarget.selectedObjects = [PT[S.target].obj];
+      olPath.selectedObjects = [];
+      return;
+    }
     const removed = new Set(), current = new Set(), future = new Set(), look = new Set();
     if (S.target) {
       S.steps.forEach((st, i) => {
@@ -207,7 +258,7 @@ window.L9App = function (lib) {
   }
   function frameIds(ids, k = 1) {
     const box = new THREE.Box3();
-    ids.forEach(id => { if (PT[id]) box.union(PT[id].box); });
+    ids.forEach(id => { if (PT[id]) box.union(PT[id].box.clone().translate(offNow(PT[id], true))); });
     if (box.isEmpty()) return;
     const c = box.getCenter(new V3());
     const r = Math.max(0.16, box.getSize(new V3()).length() / 2);
@@ -249,11 +300,12 @@ window.L9App = function (lib) {
     camera.setViewOffset(w, h, ox, oy, w, h);
   }
   function onResize() {
-    const w = window.innerWidth, h = window.innerHeight;
+    // вкладка может стартовать скрытой с нулевым размером — не даём NaN попасть в камеру
+    const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(renderer.getPixelRatio());
     composer.setSize(w, h);
-    camera.aspect = w / h;
+    camera.aspect = window.innerWidth > 0 && window.innerHeight > 0 ? w / h : 1.6;
     updateViewOffset();
     camera.updateProjectionMatrix();
   }
@@ -262,21 +314,41 @@ window.L9App = function (lib) {
   /* ---------------- выбор и шаги ---------------- */
   function select(id, opts = {}) {
     if (!PT[id] || !D.parts[id]) return;
-    S.target = id; S.steps = buildSteps(id); S.step = -1; stopPlay();
-    computeMoves(); applyState(); renderCard(); markList(); updatePlayer();
+    S.target = id; S.steps = buildSteps(id); S.step = -1; S.view = 'explode'; stopPlay();
+    computeMoves(); computeExplode(); applyState(); renderCard(); markList(); updatePlayer();
     try { history.replaceState(null, '', '#' + id); } catch (e) { /* frame may block */ }
     if (narrow()) document.body.classList.remove('list-open');
-    requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); frameIds([id], 2.2); });
+    requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); frameIds([id], S.explodeAll ? 5 : 4.2); });
     if (opts.play) startPlay();
   }
   function clearSel() {
-    S.target = null; S.steps = []; S.step = -1; stopPlay();
-    applyState(); renderCard(); markList(); updatePlayer();
+    S.target = null; S.steps = []; S.step = -1; S.view = 'explode'; stopPlay();
+    computeExplode(); applyState(); renderCard(); markList(); updatePlayer();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
     requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); homeView(); });
   }
+  // разлёт вокруг выбранной детали (вкл) или сборка обратно для пошагового пути (выкл)
+  function setView(v) {
+    if (!S.target) return;
+    S.view = v;
+    if (v === 'path' && S.explodeAll) setExplodeAll(false, true);
+    if (v === 'explode') { S.step = -1; stopPlay(); }
+    computeExplode(); applyState(); renderSteps(); updatePlayer();
+    if (v === 'explode') frameIds([S.target], S.explodeAll ? 5 : 4.2);
+  }
+  function setExplodeAll(on, silent) {
+    S.explodeAll = on;
+    $('#b-explode').setAttribute('aria-pressed', String(on));
+    $('#b-explode').textContent = on ? 'Собрать машину' : 'Разобрать машину';
+    if (silent) return;
+    if (on && S.target && S.view === 'path') { S.view = 'explode'; S.step = -1; stopPlay(); }
+    computeExplode(); applyState(); renderSteps(); updatePlayer();
+    if (S.target) frameIds([S.target], on ? 5 : 4.2);
+    else flyTo(HOME.tgt, HOME.tgt.clone().add(homePos().sub(HOME.tgt).multiplyScalar(on ? 1.7 : 1)), 1.4);
+  }
   function goStep(i) {
     if (!S.target) return;
+    if (S.view !== 'path') { S.view = 'path'; if (S.explodeAll) setExplodeAll(false, true); computeExplode(); }
     S.step = clamp(i, -1, S.steps.length - 1);
     applyState(); renderSteps(); updatePlayer();
     if (S.step < 0) { frameIds([S.target], 2.2); return; }
@@ -288,8 +360,10 @@ window.L9App = function (lib) {
   }
   function startPlay() {
     if (!S.target) return;
-    if (S.step >= S.steps.length - 1) S.step = -1;
-    S.playing = true; S.timer = 0; goStep(S.step + 1); updatePlayer();
+    if (S.view !== 'path' || S.step >= S.steps.length - 1) S.step = -1;
+    // сначала машина собирается, потом пошли шаги
+    const wasExploded = S.view === 'explode';
+    S.playing = true; S.timer = wasExploded ? -0.9 : 0; goStep(S.step + 1); updatePlayer();
   }
   function stopPlay() { S.playing = false; updatePlayer(); }
 
@@ -355,7 +429,7 @@ window.L9App = function (lib) {
         <div class="c-top"><div><div class="eyebrow">Как пользоваться</div><h1>Выберите деталь</h1></div></div>
         <p>Нажмите на любой узел модели или найдите его в списке. Покажу, где он стоит и что снять по порядку, чтобы до него добраться. Чтобы кликать по узлам внутри, включите «Рентген».</p>
         <div class="paints"><span>Цвет</span>${PAINTS.map(([n, c]) => `<button data-paint="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === paint}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
-        <ol class="how"><li><b>01</b>Клик по детали — она подсветится красным.</li><li><b>02</b>«Показать путь» — мешающие детали подсветятся янтарным и по очереди уедут.</li><li><b>03</b>Шаги можно листать стрелками ← → или кликом по шагу.</li></ol>
+        <ol class="how"><li><b>01</b>Клик по детали — машина разлетится вокруг неё, а сама деталь останется на месте под красным маркером.</li><li><b>02</b>«Как добраться» — машина соберётся, и мешающие детали по шагам подсветятся и уедут. Шаги листаются стрелками ← →.</li><li><b>03</b>«Разобрать машину» — вся машина в разлёте, по деталям можно кликать.</li></ol>
         <div class="quick">${QUICK.filter(id => PT[id]).map(id => `<button data-go="${id}">${esc(nameOf(id).replace(/ \(.*\)/, ''))}</button>`).join('')}</div>
         <p class="disc">Модель схематичная: узлы стоят на своих местах, формы упрощены. Моменты и номера сверяйте по VIN.</p>
         <div class="quick only-m"><button data-modal="#mod-spec">Паспорт машины</button><button data-modal="#mod-src">Источники</button></div>
@@ -412,10 +486,12 @@ window.L9App = function (lib) {
     player.hidden = !S.target;
     if (!S.target) return;
     const n = S.steps.length;
-    $('#p-label').textContent = S.step < 0 ? `Шагов: ${n}` : `Шаг ${S.step + 1} / ${n}`;
-    $('#p-bar').style.width = `${((S.step + 1) / n) * 100}%`;
+    const ex = S.view === 'explode';
+    $('#p-label').textContent = ex ? 'Разлёт: деталь на своём месте' : S.step < 0 ? `Шагов: ${n}` : `Шаг ${S.step + 1} / ${n}`;
+    $('#p-bar').style.width = ex ? '0%' : `${((S.step + 1) / n) * 100}%`;
+    $('#p-exp').setAttribute('aria-pressed', String(ex));
     const pb = $('#p-play');
-    pb.textContent = S.playing ? '❚❚ Пауза' : S.step < 0 ? '▶ Показать путь' : S.step >= n - 1 ? '↻ Ещё раз' : '▶ Дальше';
+    pb.textContent = S.playing ? '❚❚ Пауза' : ex || S.step < 0 ? '▶ Как добраться' : S.step >= n - 1 ? '↻ Ещё раз' : '▶ Дальше';
     $('#p-prev').disabled = S.step < 0;
     $('#p-next').disabled = S.step >= n - 1;
   }
@@ -423,6 +499,8 @@ window.L9App = function (lib) {
   $('#p-prev').addEventListener('click', () => { stopPlay(); goStep(S.step - 1); });
   $('#p-next').addEventListener('click', () => { stopPlay(); goStep(S.step + 1); });
   $('#p-reset').addEventListener('click', () => { stopPlay(); goStep(-1); });
+  $('#p-exp').addEventListener('click', () => setView(S.view === 'explode' ? 'path' : 'explode'));
+  $('#b-explode').addEventListener('click', () => setExplodeAll(!S.explodeAll));
 
   /* ---------------- UI: верхняя панель и окна ---------------- */
   document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
@@ -481,6 +559,17 @@ window.L9App = function (lib) {
     if (id) select(id);
   });
 
+  /* ---------------- маркер выбранной детали ---------------- */
+  const pinMat = (o) => new THREE.MeshBasicMaterial({ color: 0xff3048, transparent: true, opacity: o, depthTest: false, depthWrite: false, side: THREE.DoubleSide });
+  const pinRing = new THREE.Mesh(new THREE.RingGeometry(0.055, 0.07, 48), pinMat(0.95));
+  const pinRing2 = new THREE.Mesh(new THREE.RingGeometry(0.062, 0.068, 48), pinMat(0.7));
+  const pinLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(0, 0.07, 0), new V3(0, 1, 0)]),
+    new THREE.LineBasicMaterial({ color: 0xff3048, transparent: true, opacity: 0.85, depthTest: false }));
+  const pin = new THREE.Group();
+  [pinRing, pinRing2, pinLine].forEach(o => { o.renderOrder = 999; pin.add(o); });
+  pin.visible = false;
+  scene.add(pin);
+
   /* ---------------- цикл ---------------- */
   const tag = $('#tag');
   const qTmp = new THREE.Quaternion();
@@ -488,6 +577,7 @@ window.L9App = function (lib) {
   let last = performance.now(), time = 0, booted = false;
   function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    if (!Number.isFinite(camera.position.x + camera.position.y + camera.position.z)) { fly.t = 1; camera.position.copy(homePos()); controls.target.copy(HOME.tgt); }
 
     if (fly.t < 1) {
       fly.t = Math.min(1, fly.t + dt / fly.dur);
@@ -524,11 +614,15 @@ window.L9App = function (lib) {
       p.off += (p.offT - p.off) * k * 0.85;
       p.glow += (gT - p.glow) * k;
       p.col.lerp(gc, k);
+      // разлёт: волна с задержкой по расстоянию, сборка — сразу
+      if (p.exClock > 0) p.exClock -= dt;
+      else p.ex += (p.exT - p.ex) * (1 - Math.exp(-dt * (reduce ? 60 : (p.exT > p.ex ? 3.2 : 4.5))));
       if (p.hAxis) {
         qTmp.setFromAxisAngle(p.hAxis, p.rm.angle * p.off);
         p.obj.quaternion.copy(p.baseQuat).multiply(qTmp);
+        p.obj.position.copy(p.basePos).addScaledVector(p.exVec, p.ex);
       } else {
-        p.obj.position.copy(p.basePos).addScaledVector(p.mv, p.off);
+        p.obj.position.copy(p.basePos).addScaledVector(p.mv, p.off).addScaledVector(p.exVec, p.ex);
       }
       const vis = p.a > 0.012;
       p.obj.visible = vis;
@@ -557,18 +651,26 @@ window.L9App = function (lib) {
       pGeo.attributes.position.needsUpdate = true;
     }
 
-    // метка цели
+    // маркер цели: кольца + линия, видны сквозь всё; подпись над линией
     if (S.target) {
       const p = PT[S.target];
-      vTmp.copy(p.center);
-      if (!p.hAxis) vTmp.addScaledVector(p.mv, p.off);
-      vTmp.y = p.box.max.y + (p.hAxis ? 0 : p.mv.y * p.off) + 0.02;
+      const c = p.center.clone().add(offNow(p, false));
+      const camD = camera.position.distanceTo(c);
+      const sc = clamp(camD * 0.22, 0.5, 2.2);
+      pin.visible = true;
+      pin.position.copy(c);
+      pinRing.quaternion.copy(camera.quaternion); pinRing2.quaternion.copy(camera.quaternion);
+      pinRing.scale.setScalar(sc);
+      const ph = (time * 0.9) % 1;
+      pinRing2.scale.setScalar(sc * (1 + ph * 1.6)); pinRing2.material.opacity = 0.75 * (1 - ph);
+      pinLine.scale.set(1, sc * 0.55, 1);
+      vTmp.copy(c); vTmp.y += sc * 0.55 + 0.02;
       vTmp.project(camera);
       const sx = (vTmp.x * 0.5 + 0.5) * window.innerWidth, sy = (-vTmp.y * 0.5 + 0.5) * window.innerHeight;
       const ok = vTmp.z < 1 && sx > 0 && sx < window.innerWidth && sy > 0 && sy < window.innerHeight;
       tag.hidden = !ok;
       if (ok) { tag.textContent = nameOf(S.target); tag.style.left = sx + 'px'; tag.style.top = sy + 'px'; }
-    } else tag.hidden = true;
+    } else { tag.hidden = true; pin.visible = false; }
 
     composer.render();
     if (!booted) { booted = true; $('#boot').classList.add('off'); }
