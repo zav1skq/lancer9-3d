@@ -215,8 +215,11 @@ window.L9App = async function (lib) {
   const sysName = Object.fromEntries(D.systems);
 
   /* ---------------- состояние ---------------- */
-  // view: 'explode' — машина разлетается вокруг выбранной детали; 'path' — пошаговый путь доступа
-  const S = { bodyMode: 'solid', target: null, steps: [], step: -1, playing: false, timer: 0, hover: null, view: 'explode', explodeAll: false, hoodOpen: false };
+  // view: 'explode' — машина разлетается вокруг выбранной детали; 'path' — машина собрана, деталь подсвечена, путь по шагам
+  // scatter — включён ли разлёт при выборе детали (кнопка «Разлёт» в плеере, по умолчанию выключен, запоминается)
+  let scatterPref = false;
+  try { scatterPref = localStorage.getItem('l9-scatter') === '1'; } catch (e) { /* storage may be blocked */ }
+  const S = { bodyMode: 'solid', target: null, steps: [], step: -1, playing: false, timer: 0, hover: null, view: 'path', explodeAll: false, hoodOpen: false, scatter: scatterPref };
   const STEP_T = 2.9;
 
   function buildSteps(id) {
@@ -402,15 +405,17 @@ window.L9App = async function (lib) {
   /* ---------------- выбор и шаги ---------------- */
   function select(id, opts = {}) {
     if (!PT[id] || !D.parts[id]) return;
-    S.target = id; S.steps = buildSteps(id); S.step = -1; S.view = 'explode'; stopPlay();
+    // без разлёта машина остаётся собранной: деталь горит красным, остальное полупрозрачное, сверху маркер
+    const ex = S.scatter || S.explodeAll;
+    S.target = id; S.steps = buildSteps(id); S.step = -1; S.view = ex ? 'explode' : 'path'; stopPlay();
     computeMoves(); computeExplode(); applyState(); renderCard(); markList(); updatePlayer();
     try { history.replaceState(null, '', '#' + id); } catch (e) { /* frame may block */ }
     if (narrow()) document.body.classList.remove('list-open');
-    requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); frameIds([id], S.explodeAll ? 5 : 4.2); });
+    requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); frameIds([id], S.explodeAll ? 5 : ex ? 4.2 : 3.2); });
     if (opts.play) startPlay();
   }
   function clearSel() {
-    S.target = null; S.steps = []; S.step = -1; S.view = 'explode'; stopPlay();
+    S.target = null; S.steps = []; S.step = -1; S.view = 'path'; stopPlay();
     computeExplode(); applyState(); renderCard(); markList(); updatePlayer();
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
     requestAnimationFrame(() => { updateViewOffset(); camera.updateProjectionMatrix(); homeView(); });
@@ -518,7 +523,7 @@ window.L9App = async function (lib) {
         <div class="c-top"><div><div class="eyebrow">Как пользоваться</div><h1>Выберите деталь</h1></div></div>
         <p>Нажмите на любой узел модели или найдите его в списке. Покажу, где он стоит и что снять по порядку, чтобы до него добраться. Чтобы кликать по узлам внутри, включите «Рентген».</p>
         <div class="paints"><span>Цвет</span>${PAINTS.map(([n, c]) => `<button data-paint="${c}" title="${n}" aria-label="${n}" aria-pressed="${c === paint}" style="background:#${c.toString(16).padStart(6, '0')}"></button>`).join('')}</div>
-        <ol class="how"><li><b>01</b>Клик по детали — машина разлетится вокруг неё, а сама деталь останется на месте под красным маркером.</li><li><b>02</b>«Как добраться» — машина соберётся, и мешающие детали по шагам подсветятся и уедут. Шаги листаются стрелками ← →.</li><li><b>03</b>«Разобрать машину» — вся машина в разлёте, по деталям можно кликать.</li><li><b>04</b>Клик по капоту открывает его, камера переезжает к мотору. Ещё клик — закрыть.</li></ol>
+        <ol class="how"><li><b>01</b>Клик по детали — она загорится красным прямо на своём месте под маркером, остальное станет полупрозрачным. Кнопка «Разлёт» внизу раздвигает машину вокруг детали — включается и выключается.</li><li><b>02</b>«Как добраться» — машина соберётся, и мешающие детали по шагам подсветятся и уедут. Шаги листаются стрелками ← →.</li><li><b>03</b>«Разобрать машину» — вся машина в разлёте, по деталям можно кликать.</li><li><b>04</b>Клик по капоту открывает его, камера переезжает к мотору. Ещё клик — закрыть.</li></ol>
         <div class="quick">${QUICK.filter(id => PT[id]).map(id => `<button data-go="${id}">${esc(nameOf(id).replace(/ \(.*\)/, ''))}</button>`).join('')}</div>
         <p class="disc">Модель схематичная: узлы стоят на своих местах, формы упрощены. Моменты и номера сверяйте по VIN.</p>
         <div class="quick only-m"><button data-modal="#mod-spec">Паспорт машины</button><button data-modal="#mod-src">Источники</button></div>
@@ -588,7 +593,13 @@ window.L9App = async function (lib) {
   $('#p-prev').addEventListener('click', () => { stopPlay(); goStep(S.step - 1); });
   $('#p-next').addEventListener('click', () => { stopPlay(); goStep(S.step + 1); });
   $('#p-reset').addEventListener('click', () => { stopPlay(); goStep(-1); });
-  $('#p-exp').addEventListener('click', () => setView(S.view === 'explode' ? 'path' : 'explode'));
+  // «Разлёт» — отдельный переключатель: включил — машина разлетается вокруг детали и при следующих выборах тоже
+  $('#p-exp').addEventListener('click', () => {
+    S.scatter = S.view !== 'explode';
+    try { localStorage.setItem('l9-scatter', S.scatter ? '1' : '0'); } catch (e) { /* ignore */ }
+    setView(S.scatter ? 'explode' : 'path');
+    if (!S.scatter) frameIds([S.target], 3.2);
+  });
   $('#b-explode').addEventListener('click', () => setExplodeAll(!S.explodeAll));
 
   /* ---------------- UI: верхняя панель и окна ---------------- */
