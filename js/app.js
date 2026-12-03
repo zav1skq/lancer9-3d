@@ -1,6 +1,7 @@
 /* Lancer IX 3D-атлас: сцена, выбор детали, анимация пути доступа. */
-window.L9App = function (lib) {
+window.L9App = async function (lib) {
   const { THREE, OrbitControls, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment } = lib;
+  const GLB_URL = 'models/lancer9.glb?v=2';
   const D = window.L9DATA;
   const V3 = THREE.Vector3;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9,10 +10,88 @@ window.L9App = function (lib) {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const narrow = () => window.innerWidth <= 860;
 
+  /* ---------------- модель из Blender (GLB с запечёнными тенями) ---------------- */
+  function setBoot(text) { const el = document.querySelector('#boot > div'); if (el) el.innerHTML = '<b>LANCER IX</b>' + text; }
+  // объединяем куски одной детали с одним материалом в один меш — меньше вызовов отрисовки
+  function mergePart(obj) {
+    const meshes = [];
+    obj.traverse(o => { if (o.isMesh) meshes.push(o); });
+    if (meshes.length < 2) return [meshes.length, meshes.length];
+    obj.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(obj.matrixWorld).invert();
+    const groups = new Map();
+    for (const m of meshes) {
+      const g = m.geometry;
+      const key = m.material.uuid + '|' + Object.keys(g.attributes).sort().map(k => k + g.attributes[k].itemSize + g.attributes[k].array.constructor.name).join(',') + '|' + (g.index ? 'i' : 'n');
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(m);
+    }
+    let count = 0;
+    for (const list of groups.values()) {
+      if (list.length < 2) { count += list.length; continue; }
+      const geos = list.map(m => { const g = m.geometry.clone(); g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)); return g; });
+      const merged = lib.mergeGeometries(geos, false);
+      if (!merged) { count += list.length; continue; }
+      const nm = new THREE.Mesh(merged, list[0].material);
+      nm.name = list[0].name;
+      obj.add(nm);
+      list.forEach(m => m.parent.remove(m));
+      count += 1;
+    }
+    return [meshes.length, count];
+  }
+  async function prepareModel(model) {
+    // имена мешей как при выгрузке в Blender: <деталь>__<номер>
+    for (const id in model.parts) { let i = 0; model.parts[id].traverse(o => { if (o.isMesh) o.name = id + '__' + (i++); }); }
+    model.root.updateMatrixWorld(true);
+    let swapped = 0, glb = 'нет';
+    if (lib.GLTFLoader && lib.DRACOLoader) {
+      setBoot('Загрузка модели…');
+      const draco = new lib.DRACOLoader();
+      draco.setDecoderPath('lib/draco/');
+      try {
+        const loader = new lib.GLTFLoader();
+        loader.setDRACOLoader(draco);
+        const gltf = await new Promise((res, rej) => {
+          const to = setTimeout(() => rej(new Error('долго грузится')), 30000);
+          loader.load(GLB_URL, g => { clearTimeout(to); res(g); },
+            e => { if (e.total) setBoot(`Загрузка модели ${Math.round(e.loaded / e.total * 100)}%`); },
+            err => { clearTimeout(to); rej(err); });
+        });
+        gltf.scene.updateMatrixWorld(true);
+        const byName = new Map();
+        gltf.scene.traverse(o => { if (o.isMesh) byName.set(o.name, o); });
+        const rel = new THREE.Matrix4(), inv = new THREE.Matrix4();
+        for (const id in model.parts) model.parts[id].traverse(m => {
+          if (!m.isMesh) return;
+          const g = byName.get(m.name);
+          if (!g) return;
+          inv.copy(m.matrixWorld).invert();
+          const geo = g.geometry.clone();
+          geo.applyMatrix4(rel.multiplyMatrices(inv, g.matrixWorld));
+          m.geometry = geo;
+          swapped++;
+        });
+        glb = 'да';
+      } catch (e) {
+        console.warn('GLB не загрузился, остаётся встроенная модель:', e);
+      }
+      draco.dispose();
+    }
+    setBoot('Сборка модели…');
+    let before = 0, after = 0;
+    for (const id in model.parts) { const r = mergePart(model.parts[id]); before += r[0]; after += r[1]; }
+    return { glb, swapped, meshesBefore: before, meshesAfter: after };
+  }
+
   /* ---------------- рендер ---------------- */
   const canvas = $('#stage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // экономный режим: меньше разрешение, без частиц и свечения; включается сам, если мало FPS
+  const Q = { low: false, userSet: false };
+  try { const v = localStorage.getItem('l9-low'); if (v !== null) { Q.low = v === '1'; Q.userSet = true; } } catch (e) { /* без хранилища */ }
+  const pixelRatio = () => (Q.low ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setPixelRatio(pixelRatio());
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
@@ -60,6 +139,7 @@ window.L9App = function (lib) {
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005; scene.add(shadow);
   }
   // частицы
+  let particles = null;
   const NP = 520;
   const pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP);
   for (let i = 0; i < NP; i++) {
@@ -72,11 +152,14 @@ window.L9App = function (lib) {
     const g = dc.getContext('2d'); const rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
     rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.4, 'rgba(255,255,255,0.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
-    scene.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x5fd4ff, size: 0.03, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.6, depthWrite: false })));
+    particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x5fd4ff, size: 0.03, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.6, depthWrite: false }));
+    scene.add(particles);
   }
 
   /* ---------------- модель ---------------- */
   const model = window.L9Model(lib);
+  const prep = await prepareModel(model);
+  console.info('Модель:', prep);
   scene.add(model.root);
 
   const composer = new EffectComposer(renderer);
@@ -103,6 +186,7 @@ window.L9App = function (lib) {
     meshes.forEach(m => {
       m.material = m.material.clone();
       const mt = m.material;
+      if (m.geometry.attributes.color) mt.vertexColors = true; // запечённые в Blender тени
       mt.userData.base = { opacity: mt.opacity, transparent: mt.transparent, emissive: mt.emissive ? mt.emissive.clone() : null };
       mats.push(mt);
       m.userData.partId = id;
@@ -418,6 +502,7 @@ window.L9App = function (lib) {
     paint = hex;
     for (const id in PT) PT[id].mats.forEach(m => { if (m.userData.paint) m.color.setHex(hex); });
     try { localStorage.setItem('l9-paint', String(hex)); } catch (e) { /* без хранилища */ }
+    if (typeof markDirty === 'function') markDirty();
     document.querySelectorAll('.paints button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.paint === hex)));
   }
   function dots(n) { return '●'.repeat(n) + `<i>${'●'.repeat(3 - n)}</i>`; }
@@ -605,11 +690,13 @@ window.L9App = function (lib) {
     }
 
     const k = 1 - Math.exp(-dt * (reduce ? 60 : 6));
-    const pulse = 0.65 + 0.35 * Math.sin(time * 4.2);
+    const pulse = Q.low ? 1 : 0.65 + 0.35 * Math.sin(time * 4.2);
+    let moving = false;
     for (const id in PT) {
       const p = PT[id];
       let gT = p.glowT, gc = p.glowCol;
       if (id === S.hover && gT < 0.3) { gT = 0.4; gc = CYAN; }
+      if (!moving && (Math.abs(p.aT - p.a) > 0.003 || Math.abs(p.offT - p.off) > 0.003 || Math.abs(p.exT - p.ex) > 0.003 || p.exClock > 0 || Math.abs(gT - p.glow) > 0.01)) moving = true;
       p.a += (p.aT - p.a) * k;
       p.off += (p.offT - p.off) * k * 0.85;
       p.glow += (gT - p.glow) * k;
@@ -645,8 +732,8 @@ window.L9App = function (lib) {
       }
     }
 
-    // частицы
-    if (!reduce) {
+    // частицы (в экономном режиме выключены)
+    if (!reduce && !Q.low) {
       for (let i = 0; i < NP; i++) { pPos[i * 3 + 1] += pVel[i] * dt; if (pPos[i * 3 + 1] > 5) pPos[i * 3 + 1] = 0; }
       pGeo.attributes.position.needsUpdate = true;
     }
@@ -662,6 +749,7 @@ window.L9App = function (lib) {
       pinRing.quaternion.copy(camera.quaternion); pinRing2.quaternion.copy(camera.quaternion);
       pinRing.scale.setScalar(sc);
       const ph = (time * 0.9) % 1;
+      pinRing2.visible = !Q.low;
       pinRing2.scale.setScalar(sc * (1 + ph * 1.6)); pinRing2.material.opacity = 0.75 * (1 - ph);
       pinLine.scale.set(1, sc * 0.55, 1);
       vTmp.copy(c); vTmp.y += sc * 0.55 + 0.02;
@@ -672,10 +760,43 @@ window.L9App = function (lib) {
       if (ok) { tag.textContent = nameOf(S.target); tag.style.left = sx + 'px'; tag.style.top = sy + 'px'; }
     } else { tag.hidden = true; pin.visible = false; }
 
-    composer.render();
+    // рисуем кадр только когда что-то меняется (в обычном режиме — постоянно из-за частиц и пульса маркера)
+    const live = !Q.low && !reduce;
+    if (live || moving || fly.t < 1 || S.playing || time < dirtyUntil || !booted) {
+      composer.render();
+      perf.frames++;
+    }
     if (!booted) { booted = true; $('#boot').classList.add('off'); }
+    // автоопределение слабого железа: первые 4 секунды считаем FPS
+    if (!Q.userSet && !perf.done && time > 1) {
+      perf.t += dt;
+      if (perf.t > 4) {
+        perf.done = true;
+        const fps = perf.frames / perf.t;
+        if (fps < 38) { setLow(true, false); console.info('FPS', fps.toFixed(0), '— включён экономный режим'); }
+      }
+    } else if (!perf.done && time <= 1) perf.frames = 0;
     requestAnimationFrame(tick);
   }
+  const perf = { frames: 0, t: 0, done: false };
+  let dirtyUntil = 0;
+  function markDirty(s = 0.5) { dirtyUntil = Math.max(dirtyUntil, time + s); }
+  controls.addEventListener('change', () => markDirty());
+  window.addEventListener('resize', () => markDirty());
+  canvas.addEventListener('pointermove', () => markDirty(0.3));
+  function setLow(on, byUser) {
+    Q.low = on;
+    if (byUser) { Q.userSet = true; try { localStorage.setItem('l9-low', on ? '1' : '0'); } catch (e) { /* без хранилища */ } }
+    renderer.setPixelRatio(pixelRatio());
+    onResize();
+    if (particles) particles.visible = !on;
+    olTarget.edgeGlow = on ? 0 : 0.9; olTarget.pulsePeriod = on ? 0 : 2.2;
+    olPath.edgeGlow = on ? 0 : 0.5;
+    $('#b-low').setAttribute('aria-pressed', String(on));
+    markDirty(1);
+  }
+  $('#b-low').addEventListener('click', () => setLow(!Q.low, true));
+  if (Q.low) setLow(true, false);
 
   /* ---------------- старт ---------------- */
   buildList();
