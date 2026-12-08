@@ -33,7 +33,7 @@ window.L9Model = function (lib) {
     rubber: std({ color: 0x101113, roughness: 0.92 }),
     red: std({ color: 0xa8222e, metalness: 0.3, roughness: 0.42 }),
     hose: std({ color: 0x17191c, roughness: 0.85 }),
-    lens: std({ color: 0xdfe8f0, metalness: 0.1, roughness: 0.02, transparent: true, opacity: 0.32, emissive: 0x111a22, side: THREE.DoubleSide }),
+    lens: std({ color: 0xdfe8f0, metalness: 0.1, roughness: 0.02, transparent: true, opacity: 0.2, emissive: 0x0b1118, side: THREE.DoubleSide }),
     tail: std({ color: 0x9a1020, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.94, emissive: 0x3a0008, side: THREE.DoubleSide }),
     fabric: std({ color: 0x3b3f47, roughness: 0.95 }),
     dash: std({ color: 0x24272c, roughness: 0.82 }),
@@ -47,11 +47,49 @@ window.L9Model = function (lib) {
     yellow: std({ color: 0xd8a51e, roughness: 0.5 }),
     gauge: std({ color: 0x0b0f14, roughness: 0.4, emissive: 0x0b3a4a }),
     bulb: std({ color: 0xffffff, emissive: 0xfff2c0, emissiveIntensity: 0.6 }),
-    housing: std({ color: 0xcdd4dc, metalness: 0.3, roughness: 0.3, side: THREE.DoubleSide }),
+    housing: std({ color: 0xe2e7ed, metalness: 0.85, roughness: 0.16, side: THREE.DoubleSide }),   // хромированный отражатель фары
     hole: std({ color: 0x050607, roughness: 0.9, side: THREE.DoubleSide }),
+    card: std({ color: 0x33363c, roughness: 0.88, side: THREE.DoubleSide }),          // обивка дверей и салона (серый пластик)
+    cardHi: std({ color: 0x4a4e55, roughness: 0.9, side: THREE.DoubleSide }),         // вставка обивки (ткань)
+    carpet: std({ color: 0x1c1e22, roughness: 1, side: THREE.DoubleSide }),           // ковролин
+    // днище с антикором; лёгкое свечение — снизу машину почти не освещает свет сцены, иначе рельеф не виден
+    under: std({ color: 0x626872, roughness: 0.88, metalness: 0.1, emissive: 0x23272d, side: THREE.DoubleSide }),
+    shieldAlu: std({ color: 0xa9adb2, roughness: 0.45, metalness: 0.8, side: THREE.DoubleSide }), // термоэкраны
+    loom: std({ color: 0x141518, roughness: 0.55, metalness: 0.05 }),                // гофра жгутов
+    conn: std({ color: 0x5b6068, roughness: 0.6 }),                                  // серые разъёмы
+    felt: std({ color: 0x2b2c2e, roughness: 1, side: THREE.DoubleSide }),            // шумоизоляция капота
+    fuseR: std({ color: 0xd8262f, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    fuseB: std({ color: 0x2a62d8, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    fuseY: std({ color: 0xf0c419, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    fuseG: std({ color: 0x2fa84f, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    fuseBr: std({ color: 0x8a5a2b, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    fuseP: std({ color: 0xe86fa6, roughness: 0.35, transparent: true, opacity: 0.9 }),
+    wireR: std({ color: 0xc0262e, roughness: 0.5 }), wireY: std({ color: 0xd9b21c, roughness: 0.5 }),
+    wireG: std({ color: 0x2c8a46, roughness: 0.5 }), wireW: std({ color: 0xd8dadc, roughness: 0.5 }),
+    wireB: std({ color: 0x2a5bc4, roughness: 0.5 }), wireK: std({ color: 0x18191b, roughness: 0.5 }),
+    label: std({ color: 0xdcdfe2, roughness: 0.7 }),
     slat: std({ color: 0x2a2e34, metalness: 0.5, roughness: 0.4, side: THREE.DoubleSide }),
+    tankClear: std({ color: 0xeef2f4, roughness: 0.35, transparent: true, opacity: 0.5, depthWrite: false }),  // полупрозрачные бачки
+    brakeFluid: std({ color: 0xc89a3a, roughness: 0.2 }),                            // тормозная жидкость DOT4
+    coolant: std({ color: 0xd9487e, roughness: 0.2 }),                               // антифриз (красно-розовый)
+    braid: std({ color: 0x9aa1a8, metalness: 0.85, roughness: 0.5 }),                // плетёные перемычки массы
+    // салон
+    leather: std({ color: 0x1b1c1f, roughness: 0.62, metalness: 0.05 }),             // руль, рычаги, чехлы
+    // потолок (светло-серая ткань); подсветка — свет сцены идёт сверху, снизу потолок иначе чёрный
+    headliner: std({ color: 0xa8a59d, roughness: 1, emissive: 0x4a4843, side: THREE.DoubleSide }),
+    dashD: std({ color: 0x24272c, roughness: 0.82, side: THREE.DoubleSide }),
+    silver: std({ color: 0x9ea4ab, metalness: 0.7, roughness: 0.32 }),               // серебристые накладки
+    belt: std({ color: 0x23252a, roughness: 0.85, side: THREE.DoubleSide }),         // лямки ремней
+    tick: std({ color: 0xe8eef5, emissive: 0x9fb4c8, emissiveIntensity: 0.6 }),      // шкалы приборов
+    needle: std({ color: 0xff5a1f, emissive: 0xff3a00, emissiveIntensity: 0.7 }),    // стрелки
+    display: std({ color: 0x07140f, emissive: 0x1a6a52, emissiveIntensity: 0.8, roughness: 0.3 }),
+    mat: std({ color: 0x111215, roughness: 0.95 }),                                  // коврики
+    seam: std({ color: 0x24262b, roughness: 0.95 }),                                 // строчка/канты обивки
   };
-  M.paint.userData.paint = true;
+  // изнанка капота/дверей: тот же цвет кузова, но матовее и с подсветкой — снизу её почти не освещает сцена
+  M.paintIn = std({ color: 0xa9b2bc, metalness: 0.35, roughness: 0.5, emissive: 0x23272c, side: THREE.DoubleSide });
+  M.felt.color.setHex(0x3a3c40); M.felt.emissive = new THREE.Color(0x1c1e22);
+  M.paint.userData.paint = true; M.paintIn.userData.paint = true;
 
   /* ---------------- примитивы ---------------- */
   function mesh(g, m) { return new THREE.Mesh(g, m); }
@@ -77,6 +115,32 @@ window.L9Model = function (lib) {
   function tube(pts, r, m, closed = false, seg = 64, rs = 10, tension = 0.5) {
     const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)), closed, 'catmullrom', tension);
     return mesh(new THREE.TubeGeometry(c, seg, r, rs, closed), m);
+  }
+  // гофра жгута: труба с кольцевыми гребнями (как пластиковая гофротрубка)
+  function corr(pts, r, m, pitch = 0.007) {
+    const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)));
+    const seg = Math.max(8, Math.round(c.getLength() / (pitch / 2))), rs = 8;
+    const g = new THREE.TubeGeometry(c, seg, r, rs, false), p = g.attributes.position, P = new THREE.Vector3();
+    for (let i = 0; i <= seg; i++) {
+      c.getPointAt(i / seg, P); const f = i % 2 ? 1.12 : 0.9;
+      for (let j = 0; j <= rs; j++) { const k = i * (rs + 1) + j; p.setXYZ(k, P.x + (p.getX(k) - P.x) * f, P.y + (p.getY(k) - P.y) * f, P.z + (p.getZ(k) - P.z) * f); }
+    }
+    g.computeVertexNormals(); return mesh(g, m);
+  }
+  // кольцо (хомут) вокруг точки p с осью dir
+  function ring(p, dir, r, t, m) {
+    const o = mesh(new THREE.TorusGeometry(r, t, 6, 20), m); o.position.copy(p);
+    o.quaternion.setFromUnitVectors(V(0, 0, 1), dir.clone().normalize()); return o;
+  }
+  // хомуты на концах шланга (по точкам кривой)
+  function clamps(pts, r, m) {
+    const c = new THREE.CatmullRomCurve3(pts.map(p => V(...p)));
+    return grp(...[0.03, 0.97].map(u => ring(c.getPointAt(u), c.getTangentAt(u), r * 1.08, 0.0028, m)));
+  }
+  // болт с шестигранной головкой и шайбой (ось — по нормали n)
+  function bolt(p, n, r = 0.0055, m = M.steel) {
+    const g = grp(cyl(r * 1.5, 0.0015, m, 'y', 0, 0.00075, 0, 14), cyl(r, r * 0.9, m, 'y', 0, 0.0015 + r * 0.45, 0, 6));
+    g.position.set(...p); g.quaternion.setFromUnitVectors(V(0, 1, 0), V(...n).normalize()); return g;
   }
   function sphere(r, m, x, y, z) { const o = mesh(new THREE.SphereGeometry(r, 16, 12), m); o.position.set(x, y, z); return o; }
   function grp(...ch) { const g = new THREE.Group(); ch.forEach(c => c && g.add(c)); return g; }
@@ -362,12 +426,16 @@ window.L9Model = function (lib) {
     return obj;
   }
   // то же, но точка задаётся в метрах на торце носа: высота ty и расстояние от оси ta (ищем ближайшую точку поверхности)
-  function onNoseAt(obj, ty, ta, side, off = 0.004) {
-    let best = [XF - 0.01, 0.9], bd = 1e9;
-    for (let i = 0; i <= 48; i++) {
-      const x = XF - 0.14 + 0.14 * i / 48;
-      for (let j = 0; j <= 60; j++) {
-        const t = 0.40 + 0.60 * j / 60, [z, y] = prof(x, t), e = (y - ty) ** 2 + (z - ta) ** 2 - x * 1e-4;
+  function onNoseAt(obj, ty, ta, side, off = 0.004, t0 = 0.40, t1 = 1.0) {
+    return onSurfAt(obj, (x, y, z) => (y - ty) ** 2 + (z - ta) ** 2 - x * 1e-4, side, off, XF - 0.14, XF, t0, t1);
+  }
+  // общий поиск: точка поверхности (x ∈ [x0, x1], t ∈ [t0, t1]) с наименьшей ошибкой err(x, y, a)
+  function onSurfAt(obj, err, side, off, x0, x1, t0, t1) {
+    let best = [x1 - 0.01, 0.9], bd = 1e9;
+    for (let i = 0; i <= 96; i++) {
+      const x = x0 + (x1 - x0) * i / 96;
+      for (let j = 0; j <= 120; j++) {
+        const t = t0 + (t1 - t0) * j / 120, [z, y, dx] = prof(x, t), e = err(x + dx, y, z);
         if (e < bd) { bd = e; best = [x, t]; }
       }
     }
@@ -420,49 +488,116 @@ window.L9Model = function (lib) {
   /* ================= КУЗОВ ================= */
   // капот доходит до передней кромки и спускается по скруглению носа до самого верха фар и решётки (как на оригинале)
   const XH = 2.20, XB = 2.234;
-  // контур фары Lancer IX 2003–05 по синему фото: крупная «капля» — внутренний конец опущен к решётке,
-  // наружу поднимается и острым клином уходит назад по крылу под кромку капота.
-  // В мировых координатах: a — от оси машины, y — высота, x — вдоль. grow — расширение контура
-  function hlBand(x, y, a, grow) {
-    // по фото: у решётки фара ниже (~9 см), к углу растёт до ~15 см — низ опускается к линии бампера,
-    // на крыле низ поднимается и сходится с верхом острым хвостом
-    if (x > XF - 0.075) {                                     // на торце носа
-      const v = (a - 0.36) / 0.36, yt = 0.797 + 0.01 * v + grow;
-      const vb = Math.min(1, Math.max(0, v)), yb = 0.705 - 0.05 * vb * (2 - vb) - grow;
-      if (v >= -grow / 0.36 && v <= 1.1 && y >= yb && y <= yt) return true;
-    }
-    const u = (XF - x) / 0.45;                                // на крыле, назад сужается в точку
-    if (a > 0.6 && u >= -0.02 && u <= 1 + grow * 2) {
-      const yt = 0.81 + 0.03 * u + grow, yb = 0.655 + 0.185 * Math.pow(Math.max(0, u), 1.15) - grow;
-      if (y >= yb && y <= yt) return true;
-    }
-    return false;
+  // ---- морда по фото 01: камера откалибрована по колёсам и номеру, точки контуров с фото перенесены
+  // лучом на поверхность модели (sculpt/unproject.py). Контуры заданы таблицами по «периметру носа» P:
+  // от оси машины по торцу наружу (P = a), через угол и дальше назад по боковине (растёт с XF − x)
+  const perimP = (x, a) => a + (XF - x);
+  const lerpT = (T, p) => {
+    if (p <= T[0][0]) return T[0][1];
+    for (let i = 1; i < T.length; i++) if (p <= T[i][0]) { const [p0, y0] = T[i - 1], [p1, y1] = T[i]; return y0 + (y1 - y0) * (p - p0) / (p1 - p0); }
+    return T[T.length - 1][1];
+  };
+  // кромка капота: над решёткой почти ровная (~0.77–0.79), от наружного угла решётки косо вверх к углу,
+  // дальше идёт по верху фары до конца шва «капот/крыло» (P_SEAM) — угол носа капот не накрывает
+  const HOOD_E = [[0, 0.772], [0.11, 0.772], [0.25, 0.776], [0.35, 0.783], [0.545, 0.794], [0.738, 0.834], [0.821, 0.855], [0.947, 0.875], [1.079, 0.883], [1.14, 0.881]];
+  const P_SEAM = 1.14;
+  const hoodY = (x, a) => lerpT(HOOD_E, perimP(x, a));
+  const inFront = (x, a) => x > 1.6 && perimP(x, a) < P_SEAM;
+  // капот кончается по кромке (без выреза под фару — так фара читается чётче, вариант, понравившийся пользователю)
+  const hoodKeep = (x, y, z) => { const a = Math.abs(z); return !inFront(x, a) || y >= hoodY(x, a); };
+  const belowHood = (x, y, z, gap = 0.003) => { const a = Math.abs(z); return !inFront(x, a) || y <= hoodY(x, a) - gap; };
+  // фара — крупная «капля» в углу носа: верх по кромке капота, внутренний конец острым носиком внизу
+  // у решётки (P≈0.55, y≈0.70), низ — по верху бампера (~0.71–0.72), задний край на крыле косой
+  const HL_T = [[0.553, 0.703], [0.584, 0.739], [0.621, 0.774], [0.676, 0.806], [0.738, 0.830], [0.821, 0.851], [0.947, 0.871], [1.079, 0.879], [1.14, 0.877], [1.26, 0.869], [1.285, 0.86]];
+  const HL_B = [[0.553, 0.703], [0.60, 0.712], [0.75, 0.724], [0.91, 0.722], [1.04, 0.715], [1.10, 0.714], [1.148, 0.728], [1.21, 0.774], [1.265, 0.826], [1.285, 0.856]];
+  // growTop — расширение по верху отдельно: верх фары лежит на пологом плече крыла, там 1 мм по высоте — это
+  // почти сантиметр по поверхности (иначе окантовка сверху выходит толстой чёрной полосой)
+  function hlBand(x, y, a, grow, growTop = grow) {
+    const P = perimP(x, a);
+    if (P < HL_T[0][0] - grow * 2 || P > HL_T[HL_T.length - 1][0] + grow * 2) return false;
+    return y >= lerpT(HL_B, P) - grow && y <= lerpT(HL_T, P) + growTop;
   }
   // маска «краска везде, кроме фары» — в кузове вырезается отверстие точно по контуру
   const noHL = (x, y, z) => !hlBand(x, y, Math.abs(z), 0);
-  hinged('hood', [patchMesh(M.paint, patch(0.93, XH, -0.24, 0.24, { ds: 0.004 }))], [0.93, Yt(0.93) + 0.02, 0], [0, 0, 1], 1.05, { body: true });
-  // нижний край фары по крылу: острый «хвост» у x=1.90, у носа фара спускается ниже линии плеча
-  const tl = x => 0.24 + 0.36 * Math.pow(Math.min(1, Math.max(0, (x - 1.90) / (XH - 1.90))), 0.8);
-  const TLF = 0.60;
-  part('cowl', patchMesh(M.trim, patch(0.80, 0.93, -0.24, 0.24)), mv([0.3, 1, 0], 0.3), { body: true });
+  // верх переднего бампера: на торце — BUMP_F, под фарой — по её низу, за фарой шов уходит вниз к арке колеса
+  const bumpTop = (x, a) => {
+    const P = perimP(x, a);
+    if (P > 1.10) return 0.714 - 0.33 * (P - 1.10);
+    return BUMP_F + (lerpT(HL_B, P) - BUMP_F) * sstep((P - 0.45) / 0.15);
+  };
+  // ниша в нижнем углу переднего бампера (место под противотуманку; у машины пользователя туманок нет — заглушка).
+  // По фото: узкая, вытянута к центру и сужается к нему, снаружи — круглая часть под фару. P — по периметру носа
+  const NY = 0.45, NP0 = 0.47, NPC = 0.78, NH0 = 0.013, NH1 = 0.034;
+  const inNiche = (x, y, z, g = 0) => {
+    if (x < XF - 0.25) return false;
+    const P = perimP(x, Math.abs(z)), dy = y - NY, pa = NP0 + NH0;
+    if ((P - NPC) ** 2 + dy * dy <= (NH1 + g) ** 2) return true;               // круглая часть
+    if ((P - pa) ** 2 + dy * dy <= (NH0 + g) ** 2) return true;                // скруглённый внутренний конец
+    if (P < pa || P > NPC) return false;
+    return Math.abs(dy) <= NH0 + (NH1 - NH0) * (P - pa) / (NPC - pa) + g;
+  };
+  const HOOD_PIV = [0.93, Yt(0.93) + 0.02, 0], HOOD_ANG = 1.05;
   {
-    // решётка Lancer IX 2003–05: две чёрные решётки с горизонтальными планками,
-    // между ними — «клюв» в цвет кузова с эмблемой. Решётки лежат прямо на поверхности носа
-    // клюв между решётками расширяется книзу — внутренний край решёток косой
-    // контур решёток в метрах (a — от оси, y — высота): внутренний край косой, снаружи упирается в фару
-    const aIn = y => 0.045 + (0.79 - y) * 0.45, aOut = y => 0.34 - (0.79 - y) * 0.35;
-    const gMask = (g) => (x, y, z) => { const a = Math.abs(z); return x > XF - 0.09 && y >= 0.665 - g && y <= 0.79 + g && a >= aIn(y) - g && a <= aOut(y) + g; };
-    const slatMask = (x, y, z) => { const a = Math.abs(z); return x > XF - 0.09 && [0.70, 0.73, 0.76].some(c => Math.abs(y - c) <= 0.004) && a >= aIn(y) + 0.006 && a <= aOut(y) - 0.006; };
-    const over = (mask, off) => inwardGeo(patch(XH - 0.02, XF, -0.15, 0.15, { ds: 0.003, dx: 0.004, noArch: true, snap: true, mask }), -off);
-    const badge = onBody(box(0.042, 0.042, 0.01, M.chrome, 0, 0, 0, 0.005), 2.196, 0, 1, 0.004); badge.rotateZ(PI / 4);
+    // капот: наружная панель + изнанка — внутренняя штампованная рамка с бортом по краю, продольные/поперечные
+    // усилители, войлочная шумоизоляция на пистонах, ответная часть замка и пятка под упор
+    const skinG = patch(0.93, XF - 0.004, -0.24, 0.24, { ds: 0.004, mask: hoodKeep, snap: true });
+    const innerG = inwardGeo(patch(0.95, XF - 0.03, -0.225, 0.225, { ds: 0.006, mask: hoodKeep, snap: true }), 0.024);
+    const feltG = inwardGeo(patch(1.06, 1.90, -0.165, 0.165, { ds: 0.006 }), 0.034);
+    const under = (x, t, h) => { const p = surfPt(x, t, 1); return [p.x, p.y - h, p.z]; };
+    const ribs = [
+      ...[-0.19, 0.19].map(t => tube([0.97, 1.2, 1.5, 1.8, 2.02].map(x => under(x, Math.abs(t), 0.032)).map(p => [p[0], p[1], Math.sign(t) * Math.abs(p[2])]), 0.012, M.paintIn, false, 24, 8)),
+      tube([-0.2, -0.1, 0, 0.1, 0.2].map(t => { const p = under(1.98, Math.abs(t), 0.032); return [p[0], p[1], Math.sign(t) * Math.abs(p[2])]; }), 0.012, M.paintIn, false, 20, 8),
+      tube([-0.2, -0.1, 0, 0.1, 0.2].map(t => { const p = under(0.99, Math.abs(t), 0.03); return [p[0], p[1], Math.sign(t) * Math.abs(p[2])]; }), 0.014, M.paintIn, false, 20, 8),
+    ];
+    const clips = [];
+    for (const x of [1.15, 1.48, 1.80]) for (const t of [-0.12, 0, 0.12]) {
+      const p = under(x, Math.abs(t), 0.036); clips.push(cyl(0.008, 0.004, M.black, 'y', p[0], p[1], Math.sign(t) * Math.abs(p[2]), 10));
+    }
+    const strk = under(2.06, 0, 0.03), pad = under(1.72, 0.13, 0.04);
+    hinged('hood', [patchMesh(M.paint, skinG), mesh(innerG, M.paintIn), mesh(skirtGeo(skinG, inwardGeo(skinG, 0.022)), M.paintIn), mesh(feltG, M.felt),
+      ...ribs, ...clips,
+      cylBetween(strk, [strk[0], strk[1] - 0.04, strk[2]], 0.004, M.steel, 8),                        // скоба замка
+      cyl(0.014, 0.006, M.rubber, 'y', pad[0], pad[1], -pad[2], 12)                                     // пятка упора
+    ], HOOD_PIV, [0, 0, 1], HOOD_ANG, { body: true });
+  }
+  {
+    // высота верха кузова на расстоянии a от оси (поиск t по ширине профиля)
+    const topY = (x, a) => { let lo = 0, hi = 0.45; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (prof(x, m)[0] < a) lo = m; else hi = m; } return prof(x, lo)[1]; };
+    // решётки забора воздуха в салон: ряды пластиковых ламелей по обе стороны от середины
+    const slats = [];
+    for (let a = 0.11; a < 0.56; a += 0.022) for (const s of [-1, 1]) {
+      const y0 = topY(0.84, a), y1 = topY(0.90, a), b = box(0.062, 0.004, 0.009, M.plastic, 0.87, (y0 + y1) / 2 + 0.003, s * a, 0.0015);
+      b.rotation.z = Math.atan2(y1 - y0, 0.06); slats.push(b);
+    }
+    part('cowl', grp(patchMesh(M.trim, patch(0.80, 0.93, -0.24, 0.24)), ...slats), mv([0.3, 1, 0], 0.3), { body: true });
+  }
+  {
+    // решётка Lancer IX 2003–05 по фото: две половины с частыми вертикальными рёбрами, хромовая окантовка «корытом»
+    // снизу и по внутреннему краю; между ними — «клюв» в цвет кузова с эмблемой (книзу шире).
+    // Низ каждой половины косой: у клюва ниже всего (0.66), наружу поднимается и дугой уходит вверх к кромке капота
+    const aIn = y => 0.124 - (y - 0.66) * 0.15;
+    const gBot = a => 0.66 + 0.058 * Math.max(0, (a - 0.124) / 0.232) ** 2;
+    const gTop = (x, a) => hoodY(x, a) - 0.006;
+    // gt — запас сверху: хром только снизу и по внутреннему краю (П-образно), сверху — кромка капота
+    const gMask = (g, gt = g) => (x, y, z) => { const a = Math.abs(z); return x > XF - 0.09 && y >= gBot(a) - g && y <= gTop(x, a) + gt && a >= aIn(y) - g; };
+    const slatMask = (x, y, z) => {
+      const a = Math.abs(z); if (!(x > XF - 0.09 && y >= gBot(a) + 0.008 && y <= gTop(x, a) - 0.006 && a >= aIn(y) + 0.008)) return false;
+      const f = (a - 0.02) / 0.022; return Math.abs(f - Math.round(f)) < 0.17;
+    };
+    const over = (mask, off, ds = 0.003) => inwardGeo(patch(XH - 0.03, XF, -0.32, 0.32, { ds, dx: 0.004, noArch: true, snap: true, mask }), -off);
+    // эмблема — три ромба, сходящиеся в центре (на клюве, по фото центр ~0.70 м)
+    const rh = new THREE.Shape([[0, 0], [0.0135, 0.023], [0, 0.046], [-0.0135, 0.023]].map(([u, v]) => new THREE.Vector2(u, v)));
+    const rhG = new THREE.ExtrudeGeometry(rh, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.0015, bevelSize: 0.0012, bevelSegments: 1 });
+    const badge = onNoseAt(grp(...[0, 1, 2].map(i => { const m = mesh(rhG, M.chrome); m.rotation.z = i * 2 * PI / 3; return m; })), 0.705, 0, 1, 0.002, 0, 1);
     part('grille', grp(
-      patchMesh(M.paint, patch(XH, XF, -0.12, 0.12, { ds: 0.004, mask: (x, y, z) => y >= BUMP_F && noHL(x, y, z), snap: true })),
-      mesh(over(gMask(0.008), 0.0012), M.chrome),     // хромированная рамка (как у европейской версии)
+      patchMesh(M.paint, patch(2.10, XF, -0.12, 0.12, { ds: 0.004, mask: (x, y, z) => y >= BUMP_F + 0.002 && belowHood(x, y, z) && noHL(x, y, z), snap: true })),
+      mesh(over(gMask(0.009, 0), 0.0012), M.chrome),  // хромированная П-образная окантовка (как у европейской версии)
       mesh(over(gMask(0), 0.0018), M.hole),           // чёрный проём
-      mesh(over(slatMask, 0.004), M.slat),            // горизонтальные планки
+      mesh(over(slatMask, 0.004, 0.0007), M.slat),    // вертикальные рёбра
       badge
     ), mv([1, 0.2, 0], 0.35), { body: true });
   }
+  const FUEL_Y = surfPt(-1.52, 0.57, -1).y;
   for (const s of [-1, 1]) {
     const L = s < 0;
     const sideId = L ? 'l' : 'r';
@@ -470,62 +605,126 @@ window.L9Model = function (lib) {
     const rng = (a, b) => (L ? [neg(b), neg(a)] : [a, b]);
     // крыло с повторителем поворота
     const rep = onBody(box(0.05, 0.018, 0.006, M.amber, 0, 0, 0, 0.004), 0.98, 0.55, s, 0.003);
-    // крыло; под фарой — тоже краска (фара теперь накладка поверх)
+    // крыло: от двери до носа, выше шва бампера (bumpTop); в нём отверстие под фару (noHL);
+    // спереди сверху — полоса между кромкой капота и фарой/решёткой (угол носа, который капот не накрывает)
+    const fenderMask = (x, y, z) => (x <= 1.45 || y >= bumpTop(x, Math.abs(z)) + 0.002) && noHL(x, y, z);
     part('fender-' + sideId, grp(
-      patchMesh(M.paint, patch(0.80, 1.90, ...rng(0.24, 0.50)), patch(1.90, 2.04, ...rng(tl, 0.50), { mask: noHL, snap: true }), patch(0.80, 1.86, ...rng(0.50, 0.86), { ds: 0.005 }),
-        patch(XH, XF, ...rng(0.12, TLF), { mask: (x, y, z) => y >= BUMP_F && noHL(x, y, z), snap: true }),
-        patch(1.90, XH, ...rng(0.24, tl), { ds: 0.006, dx: 0.008, mask: noHL, snap: true })),
+      patchMesh(M.paint, patch(0.80, 1.45, ...rng(0.24, 0.86), { ds: 0.006 }),
+        patch(1.45, XF, ...rng(0.24, 0.86), { ds: 0.005, dx: 0.008, mask: fenderMask, snap: true }),
+        patch(1.80, XF, ...rng(0.12, 0.24), { ds: 0.004, dx: 0.006, mask: (x, y, z) => belowHood(x, y, z) && fenderMask(x, y, z), snap: true })),
       rep
     ), mv([0, 0.15, s], 0.45), { body: true });
     // фара (контур hlBand выше): стекло заподлицо с кузовом, в краске под ним отверстие,
     // хромированный отражатель утоплен на 3.5 см — через стекло видна глубина, по краю тёмный зазор.
     // две части: торец носа (за кромкой капота) и клин по крылу строго ниже линии капота (t ≥ 0.25)
-    const hlGeo = (grow, off) => inwardGeo(mergeGeometries([
-      patch(XH, XF, ...rng(0.08, 0.76), { ds: 0.004, dx: 0.004, noArch: true, snap: true, mask: (x, y, z) => hlBand(x, y, Math.abs(z), grow) }),
-      patch(XF - 0.47, XH, ...rng(0.25, 0.76), { ds: 0.004, dx: 0.006, noArch: true, snap: true, mask: (x, y, z) => hlBand(x, y, Math.abs(z), grow) })
-    ]), -off);
-    // чаша отражателя внутри фары: хромированная «тарелка» с тёмным ободом и лампой в центре
-    const bowl = (x, t, r, depth) => onBody(grp(
-      cyl(r, 0.006, M.refl, 'z', 0, 0, 0, 28),
-      cyl(r * 1.22, 0.004, M.slat, 'z', 0, 0, -0.003, 28),
-      cyl(r * 0.42, 0.012, M.dark, 'z', 0, 0, 0.004, 20),
-      sphere(0.009, M.bulb, 0, 0, 0.011)
-    ), x, t, s, -depth);
+    const hlGeo = (grow, off) => inwardGeo(patch(1.70, XF, ...rng(0.0, 0.80), { ds: 0.004, dx: 0.004, noArch: true, snap: true,
+      mask: (x, y, z) => hlBand(x, y, Math.abs(z), grow) }), -off);
+    // детали внутри фары ставим по фото в метрах (ty — высота, ta — от оси), смотрят вперёд (чуть наружу), как настоящие
+    // место задаётся как у контура фары: P — по периметру носа, ty — высота
+    const inHL = (obj, ty, tp, depth) => {
+      const o = onSurfAt(obj, (x, y, z) => (y - ty) ** 2 + (perimP(x, Math.abs(z)) - tp) ** 2, s, -depth, 1.70, XF, 0.0, 0.8);
+      o.lookAt(o.position.clone().add(V(1, 0, s * 0.35))); return o;
+    };
+    // большая хромовая чаша (ближний/дальний свет): зеркальная «тарелка», хромовое кольцо-труба, тёмный центр с лампой
+    const bowl = (ty, ta, r, depth) => {
+      const ring = new THREE.CylinderGeometry(r * 0.62, r * 0.66, 0.03, 32, 1, true); ring.rotateX(PI / 2);
+      return inHL(grp(
+        cyl(r, 0.004, M.refl, 'z', 0, 0, -0.012, 36, r * 0.9),
+        mesh(ring, M.chrome),
+        cyl(r * 0.36, 0.014, M.dark, 'z', 0, 0, -0.004, 20),
+        sphere(r * 0.2, M.bulb, 0, 0, 0.006)
+      ), ty, ta, depth);
+    };
+    // круглый оранжевый поворотник у внутреннего конца фары (по фото — между чашей и решёткой)
+    const turn = (ty, ta, r, depth) => inHL(grp(
+      cyl(r * 1.35, 0.004, M.refl, 'z', 0, 0, -0.008, 28),
+      sphere(r, M.amber, 0, 0, 0)
+    ), ty, ta, depth);
+    // три хромовые «жалюзи» в наружном углу фары (видны на обоих фото)
+    const louvers = (ty, ta, depth) => inHL(grp(
+      ...[0, 1, 2].map(i => box(0.05, 0.004, 0.004, M.chrome, 0, i * 0.011, 0, 0.0015))
+    ), ty, ta, depth);
     const lensG = hlGeo(0.0, 0.001);
+    // тёмная окантовка по контуру стекла (уплотнитель/зазор) — на фото фара читается именно по ней
+    const rimMask = (x, y, z) => { const a = Math.abs(z); return hlBand(x, y, a, 0.006) && !hlBand(x, y, a, 0) && belowHood(x, y, z, 0.0005); };
+    const rimG = inwardGeo(patch(1.70, XF, ...rng(0.0, 0.80), { ds: 0.002, dx: 0.003, noArch: true, snap: true, mask: rimMask }), -0.0012);
     const housG = towardGeo(lensG, V(1.90, 0.62, s * 0.45), 0.035);
     const hl = grp(
       mesh(lensG, M.lens),                                                  // стекло — заподлицо с кузовом
+      mesh(rimG, M.black),                                                  // окантовка
       mesh(housG, M.housing),                                               // светлый отражатель утоплен на 3.5 см
       // стенка по контуру стекла до корпуса — фара глухая, сквозь неё не видно лампу и отсек;
       // стык двух частей стекла (торец и крыло) пропускаем — он внутри фары
       mesh(skirtGeo(lensG, housG, (x, y, z) => hlBand(x, y, Math.abs(z), -0.004)), M.housing),
-      bowl(2.226, 0.16, 0.046, 0.026), bowl(2.219, 0.30, 0.038, 0.024),     // ближний и дальний свет
-      onBody(box(0.07, 0.03, 0.004, M.amber, 0, 0, 0, 0.002), 2.205, 0.44, s, -0.02)   // поворотник в наружном углу
+      bowl(0.80, 0.93, 0.056, 0.03),                                        // большая чаша посередине
+      turn(0.772, 0.785, 0.022, 0.022),                                     // поворотник ближе к решётке
+      louvers(0.79, 1.17, 0.02)                                             // жалюзи в заднем конце фары
     );
     part('headlight-' + sideId, hl, mv([1, 0.25, s * 0.3], 0.4), { body: true });
-    part('bulb-' + sideId, grp(sphere(0.016, M.bulb, 2.10, 0.795, s * 0.46), cyl(0.014, 0.05, M.dark, 'x', 2.06, 0.795, s * 0.46, 12), cyl(0.035, 0.03, M.rubber, 'x', 1.99, 0.795, s * 0.46)), mv([-1, 0.4, 0], 0.25));
-    // противотуманка в нише на нижнем углу бампера (по синему фото)
-    part('fog-' + sideId, onNoseAt(grp(
-      cyl(0.052, 0.012, M.black, 'z', 0, 0, -0.004, 28),
-      cyl(0.040, 0.03, M.chrome, 'z', 0, 0, -0.006, 24), cyl(0.033, 0.012, M.lens, 'z', 0, 0, 0.004, 24), sphere(0.012, M.bulb, 0, 0, -0.004)
-    ), 0.385, 0.60, s, 0), mv([1, -0.3, 0], 0.3));
+    part('bulb-' + sideId, grp(sphere(0.016, M.bulb, 2.03, 0.80, s * 0.64), cyl(0.014, 0.05, M.dark, 'x', 1.99, 0.80, s * 0.64, 12), cyl(0.035, 0.03, M.rubber, 'x', 1.93, 0.80, s * 0.64)), mv([-1, 0.4, 0], 0.25));
+    {
+      // ниша в углу бампера без противотуманки: стенки и дно утоплены на 2 см, внутри — чёрная решётка-заглушка
+      // с горизонтальными рёбрами, на месте фары — круглая заглушка с ободком
+      const nPatch = (mask, ds) => patch(XF - 0.25, XF, ...rng(0.0, 1.0), { ds, dx: 0.004, noArch: true, snap: true, mask });
+      const mouth = nPatch((x, y, z) => inNiche(x, y, z), 0.003), floor = inwardGeo(mouth, 0.02);
+      const ribs = (x, y, z) => inNiche(x, y, z, -0.004) && Math.abs((y - NY) / 0.011 - Math.round((y - NY) / 0.011)) < 0.22;
+      const rimC = (x, y, z) => { const d = Math.hypot(perimP(x, Math.abs(z)) - NPC, y - NY); return d <= NH1 - 0.003 && d >= NH1 - 0.009; };
+      const discC = (x, y, z) => Math.hypot(perimP(x, Math.abs(z)) - NPC, y - NY) < NH1 - 0.009 && !ribs(x, y, z);
+      part('fog-cover-' + sideId, grp(
+        mesh(floor, M.hole),                                               // дно ниши
+        mesh(skirtGeo(mouth, floor), M.black),                             // стенки ниши
+        mesh(inwardGeo(nPatch(ribs, 0.0008), 0.007), M.slat),              // горизонтальные рёбра решётки
+        mesh(inwardGeo(nPatch(rimC, 0.0008), 0.004), M.black),             // ободок круглой заглушки
+        mesh(inwardGeo(nPatch(discC, 0.0015), 0.012), M.black)             // круглая заглушка под рёбрами
+      ), mv([1, -0.3, 0], 0.3));
+    }
     // двери: панель, стекло, ручка, молдинг, уплотнитель по линии окна
     const handle = (x, t = 0.535) => onBody(box(0.11, 0.025, 0.018, M.chrome, 0, 0, 0, 0.008), x, t, s, 0.006);
     // молдинги дверей у Elegance в цвет кузова (на фото чёрных нет)
     const molding = (x0, x1) => onBody(box(x1 - x0, 0.026, 0.007, M.paint, 0, 0, 0, 0.004), (x0 + x1) / 2, 0.68, s, 0.004);
+    // дверь «в объёме»: наружная панель, внутренняя обивка в 7.5 см глубже, торец между ними (виден, когда дверь открыта),
+    // рамка стекла; на обивке — подлокотник, ручка, карман, динамик, кнопки стеклоподъёмника
+    const inPt = (x, t, d) => { const p = surfPt(x, t, s); p.z -= s * d; return p; };
+    const doorBody = (skinG, glassG) => {
+      const inner = inwardGeo(skinG, 0.075);
+      return [mesh(inner, M.card), mesh(skirtGeo(skinG, inner), M.paint),
+        mesh(skirtGeo(glassG, inwardGeo(glassG, 0.028)), M.trim)];          // рамка-уплотнитель по краю стекла
+    };
+    const cardBits = (x0, x1, front) => {
+      const xm = (x0 + x1) / 2, L = x1 - x0, g = new THREE.Group();
+      const put = (o, x, t, d) => { o.position.copy(inPt(x, t, d)); return o; };
+      g.add(put(box(L * 0.92, 0.012, 0.018, M.black, 0, 0, 0, 0.004), xm, 0.515, 0.07));             // накладка по верху (подоконник)
+      g.add(put(box(L * 0.70, 0.17, 0.008, M.cardHi, 0, 0, 0, 0.004), xm + L * 0.06, 0.60, 0.078));  // тканевая вставка
+      g.add(put(box(L * 0.42, 0.045, 0.07, M.card, 0, 0, 0, 0.012), x0 + L * 0.36, 0.68, 0.1));      // подлокотник
+      g.add(put(box(L * 0.18, 0.02, 0.03, M.black, 0, 0, 0, 0.006), x0 + L * 0.20, 0.655, 0.1));     // ручка-«чаша» в подлокотнике
+      g.add(put(box(0.06, 0.022, 0.016, M.chrome, 0, 0, 0, 0.005), x1 - L * 0.18, 0.565, 0.083));    // ручка открывания
+      g.add(put(box(L * 0.55, 0.07, 0.035, M.card, 0, 0, 0, 0.008), x0 + L * 0.40, 0.79, 0.095));    // карман
+      const sp = cyl(front ? 0.075 : 0.06, 0.01, M.mesh, 'z', 0, 0, 0, 28);                          // решётка динамика
+      g.add(put(sp, x1 - L * 0.24, 0.79, 0.078));
+      if (front) g.add(put(grp(box(0.09, 0.012, 0.05, M.black, 0, 0, 0, 0.004),                    // кнопки стеклоподъёмников
+        box(0.018, 0.008, 0.02, M.dark, -0.025, 0.008, 0, 0.002), box(0.018, 0.008, 0.02, M.dark, 0.005, 0.008, 0, 0.002)), x0 + L * 0.55, 0.655, 0.11));
+      return g;
+    };
+    const fdSkin = patch(-0.346, 0.78, ...rng(0.50, 0.86), { ds: 0.005 }), fdGlass = patch(-0.31, 0.76, ...rng(GT, 0.50));
     const fd = [
       // щель между дверями ~5 мм, как на фото (раньше было 3 см — читалась толстой чёрной полосой)
-      patchMesh(M.paint, patch(-0.346, 0.78, ...rng(0.50, 0.86), { ds: 0.005 })),
-      patchMesh(M.glass, patch(-0.31, 0.76, ...rng(GT, 0.50))),
+      mesh(fdSkin, M.paint),
+      mesh(fdGlass, M.glass),
       patchMesh(M.trim, patch(-0.346, 0.78, ...rng(0.495, 0.512), { inset: -0.003 })),
       handle(0.02), molding(-0.30, 0.74),
+      ...doorBody(fdSkin, fdGlass),
     ];
     hinged('door-f' + sideId, fd, [0.78, 0.7, s * 0.84], [0, 1, 0], s * 1.05, { body: true });
+    // обивка передней двери — отдельная деталь (её снимают), но на той же петле: открывается вместе с дверью
+    hinged('trim-f' + sideId, [cardBits(-0.30, 0.74, true)], [0.78, 0.7, s * 0.84], [0, 1, 0], s * 1.05);
+    const rdSkin = patch(-1.42, -0.351, ...rng(0.50, 0.86), { ds: 0.005, mask: (x, y) => x > xD(y), snap: true });
+    const rdGlass = patch(-1.42, -0.38, ...rng(GT, 0.50), { mask: (x, y) => x > xR(y), snap: true });
     const rd = [
       // задняя кромка двери по фото косая: от пояса (x≈−1.37) вниз-вперёд к арке
-      patchMesh(M.paint, patch(-1.42, -0.351, ...rng(0.50, 0.86), { ds: 0.005, mask: (x, y) => x > xD(y), snap: true })),
+      mesh(rdSkin, M.paint),
       // стекло до дуги вдоль стойки C; перегородка между опускным и неподвижным стеклом; чёрная рамка по дуге
-      patchMesh(M.glass, patch(-1.42, -0.38, ...rng(GT, 0.50), { mask: (x, y) => x > xR(y), snap: true })),
+      mesh(rdGlass, M.glass),
+      ...doorBody(rdSkin, rdGlass), cardBits(-1.30, -0.40, false),
       patchMesh(M.trim,
         patch(-1.37, -0.351, ...rng(0.495, 0.512), { inset: -0.003 }),
         patch(-1.153, -1.137, ...rng(GT, 0.50), { inset: -0.002 }),
@@ -539,7 +738,9 @@ window.L9Model = function (lib) {
     const above = { mask: (x, y) => y >= BUMP_R, snap: true };   // край притянут к линии шва — без дыр и нахлёста
     part('quarter-' + sideId, patchMesh(M.paint, patch(-1.98, -1.77, ...rng(0.29, 0.50)),
       patch(-1.77, -1.10, ...rng(GT, 0.50), { mask: (x, y) => x < xR(y) - 0.015, snap: true }),
-      patch(-1.98, -1.05, ...rng(0.50, 0.86), { ds: 0.005, mask: (x, y) => x < xD(y) - 0.004, snap: true }),
+      // на левом — проём под лючком бензобака (чуть меньше самого лючка)
+      patch(-1.98, -1.05, ...rng(0.50, 0.86), { ds: 0.005, snap: true,
+        mask: (x, y) => x < xD(y) - 0.004 && !(L && Math.abs(x + 1.52) < 0.047 && Math.abs(y - FUEL_Y) < 0.047) }),
       patch(XR, -1.98, ...rng(0.24, 0.42), above), patch(XR, -2.10, ...rng(0.10, 0.24), above), patch(-1.98, -1.77, ...rng(0.24, 0.29)),
       patch(XR, -1.98, ...rng(0.42, 0.84), { ...above, ds: 0.005 })), mv([0, 0.1, s], 0.4), { body: true });
     {
@@ -598,16 +799,18 @@ window.L9Model = function (lib) {
     part('liner-r' + sideId, lmr, mv([0, -0.25, s], 0.45));
   }
   part('bumper-f', grp(
-    // верх бампера идёт по нижнему краю фар
+    // верх бампера: на торце — линия BUMP_F, под фарами — по их низу, за фарами шов уходит вниз к аркам
     patchMesh(M.paint,
-      patch(2.04, 2.24, x => (x < XH ? tl(x) : TLF), x => 2 - (x < XH ? tl(x) : TLF), { mask: noHL, snap: true }),
-      patch(1.86, 2.04, 0.50, 1.0), patch(1.86, 2.04, 1.0, 1.50),
-      patch(XH, XF, -TLF, TLF, { mask: (x, y) => y < BUMP_F, snap: true })),
+      ...[[0.0, 0.86], [-0.86, 0.0]].map(([a, b]) => patch(1.45, XF, a, b, { ds: 0.005, dx: 0.008,
+        mask: (x, y, z) => x > 1.45 && y < bumpTop(x, Math.abs(z)) - 0.002 && noHL(x, y, z) && !inNiche(x, y, z), snap: true })),
+      patch(1.86, XF, 0.86, 1.14, { ds: 0.006 })),
     // нижний воздухозаборник — широкая чёрная щель внизу бампера с поперечиной (контур в метрах)
     mesh(inwardGeo(patch(2.08, XF, 0.78, 1.22, { ds: 0.003, dx: 0.004, noArch: true, snap: true,
-      mask: (x, y, z) => x > XF - 0.07 && Math.abs(z) < 0.40 - (0.405 - y) * 0.5 && y >= 0.33 && y <= 0.405 }), -0.0015), M.hole),
-    mesh(inwardGeo(patch(2.08, XF, 0.78, 1.22, { ds: 0.003, dx: 0.004, noArch: true, snap: true,
-      mask: (x, y, z) => x > XF - 0.07 && Math.abs(z) < 0.37 && Math.abs(y - 0.368) <= 0.004 }), -0.004), M.slat),
+      mask: (x, y, z) => x > XF - 0.07 && Math.abs(z) < 0.46 - (0.42 - y) * 0.6 && y >= 0.325 && y <= 0.42 }), -0.0015), M.hole),
+    // в проёме — две поперечины и сотовая сетка (частые вертикальные перемычки)
+    mesh(inwardGeo(patch(2.08, XF, 0.78, 1.22, { ds: 0.002, dx: 0.004, noArch: true, snap: true,
+      mask: (x, y, z) => { const a = Math.abs(z); if (!(x > XF - 0.07 && a < 0.44 - (0.42 - y) * 0.6 && y >= 0.33 && y <= 0.415)) return false;
+        return Math.abs(y - 0.372) <= 0.004 || Math.abs(y - 0.395) <= 0.003 || Math.abs(a / 0.03 - Math.round(a / 0.03)) < 0.1; } }), -0.004), M.slat),
     // номер — высоко на бампере, сразу под решёткой (как у европейской версии)
     box(0.008, 0.11, 0.52, M.plate, 2.247, 0.53, 0, 0.006),
     box(0.006, 0.12, 0.54, M.trim, 2.244, 0.53, 0, 0.006)
@@ -632,10 +835,52 @@ window.L9Model = function (lib) {
     box(0.006, 0.125, 0.545, M.trim, -2.226, 0.802, 0, 0.006),
   ], [-1.77, Yt(-1.77) + 0.01, 0], [0, 0, 1], -1.15, { body: true });
   // лючок бензобака — на заднем левом крыле (по чертежу)
-  part('fuel-door', onBody(cyl(0.055, 0.006, M.paint, 'z', 0, 0, 0, 28), -1.52, 0.57, -1, 0.003), mv([0, 0, -1], 0.15), { body: true });
+  {
+    // лючок: скруглённый квадрат 11×11 см на петле по переднему краю, под ним — ниша с пробкой бензобака
+    const rr = (w, h, r) => {
+      const sh = new THREE.Shape(), x = -w / 2, y = -h / 2;
+      sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r);
+      sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r);
+      sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh;
+    };
+    const lid = new THREE.ExtrudeGeometry(rr(0.11, 0.11, 0.022), { depth: 0.005, bevelEnabled: false }); lid.translate(0, 0, -0.002);
+    const door = onBody(mesh(lid, M.paint), -1.52, 0.57, -1, 0.002);
+    // локальная ось x лючка на левом борту смотрит назад — петля на переднем крае
+    const pivot = door.position.clone().add(V(1, 0, 0).applyQuaternion(door.quaternion).multiplyScalar(-0.055));
+    hinged('fuel-door', [door], pivot.toArray(), [0, 1, 0], -1.35, { body: true });
+    // ниша и пробка (неподвижны, видны при открытом лючке)
+    const cup = onBody(grp(
+      cyl(0.05, 0.05, M.black, 'z', 0, 0, -0.025, 24),
+      cyl(0.03, 0.02, M.black, 'z', 0, 0, -0.012, 20),
+      box(0.04, 0.008, 0.012, M.black, 0, 0, -0.002, 0.003)
+    ), -1.52, 0.57, -1, -0.004);
+    part('fuel-cap', cup, mv([0, 0, -1], 0.1));
+  }
+  // упор капота: лежит вдоль верхней рамки радиатора в держателе; когда капот открыт — поднимается и упирается
+  // в пятку на изнанке капота (точка пятки считается тем же поворотом, что и капот)
+  const PROP = (() => {
+    const pd = surfPt(1.72, 0.13, -1); pd.y -= 0.04;
+    const c = Math.cos(HOOD_ANG), s = Math.sin(HOOD_ANG), rx = pd.x - HOOD_PIV[0], ry = pd.y - HOOD_PIV[1];
+    const open = V(HOOD_PIV[0] + rx * c - ry * s, HOOD_PIV[1] + rx * s + ry * c, pd.z);
+    const P0 = V(2.016, 0.848, pd.z), d1 = open.clone().sub(P0), L = d1.length(); d1.normalize();
+    const d0 = V(0, 0, 1), axis = d0.clone().cross(d1).normalize();
+    return { P0, L, axis, ang: Math.acos(d0.dot(d1)) };
+  })();
+  {
+    const { P0, L } = PROP, e = [P0.x, P0.y, P0.z + L];
+    hinged('hood-prop', [grp(
+      cylBetween(P0.toArray(), e, 0.0045, M.steel, 10),
+      cylBetween(e, [e[0], e[1] + 0.018, e[2] - 0.012], 0.0045, M.steel, 10),                       // загнутый конец
+      cyl(0.0065, 0.018, M.yellow, 'z', P0.x, P0.y, P0.z + L * 0.55, 12),                             // жёлтая ручка
+      sphere(0.008, M.black, P0.x, P0.y, P0.z)
+    )], P0.toArray(), PROP.axis.toArray(), PROP.ang);
+  }
   part('hood-latch', grp(
     box(0.05, 0.06, 0.10, M.steel, 2.02, 0.79, 0, 0.008),
-    tube([[2.02, 0.77, -0.03], [1.95, 0.75, -0.55], [1.30, 0.74, -0.72], [0.80, 0.70, -0.72], [0.55, 0.48, -0.70]], 0.004, M.hose, false, 40, 6)
+    box(0.02, 0.01, 0.03, M.yellow, 2.042, 0.81, 0.06, 0.002),                                         // рычажок страховочного крюка
+    tube([[2.02, 0.77, -0.03], [1.95, 0.75, -0.55], [1.30, 0.74, -0.72], [0.80, 0.70, -0.72], [0.55, 0.48, -0.70]], 0.004, M.hose, false, 40, 6),
+    box(0.02, 0.022, 0.02, M.black, PROP.P0.x, PROP.P0.y - 0.004, PROP.P0.z, 0.004),                 // шарнир упора
+    box(0.016, 0.02, 0.012, M.black, PROP.P0.x, PROP.P0.y - 0.004, PROP.P0.z + PROP.L * 0.8, 0.003)  // держатель упора
   ), mv([1, 0.4, 0], 0.25));
 
   // силовой кузов: крыша, стойки, пороги, пол, щит
@@ -691,6 +936,67 @@ window.L9Model = function (lib) {
     const floorP = floor.map(b => b);
     floorP[7].material = M.paint; floorP[8].material = M.paint;
     part('body-shell', grp(s, pillars, ...floorP, ...bay), null, { body: true });
+  }
+
+  // днище: штампованный пол (карта высот) — тоннель под выхлоп, подъём под задним сиденьем (над баком),
+  // ниша запаски в полу багажника, переходы к порогам и колёсным нишам; снизу — лонжероны, поперечины,
+  // отбортовки порогов, термоэкраны, подвесы выхлопа, хомуты бака, пробки дренажа
+  {
+    const W = x => interp(KW, x) - 0.115;
+    const base = x => {
+      let y = 0.222;
+      if (x > 0.60) y += 0.08 * sstep((x - 0.60) / 0.16);                       // наклонный пол под педалями к щиту
+      y += (0.425 - 0.222) * sstep((-0.45 - x) / 0.10);                          // подъём под задним сиденьем
+      y -= 0.02 * sstep((-1.08 - x) / 0.07);                                     // пол багажника
+      y += 0.05 * sstep((-2.10 - x) / 0.06);                                     // задняя панель
+      return y;
+    };
+    const floorY = (x, z) => {
+      const a = Math.abs(z), w = W(x);
+      let y = base(x);
+      if (x > -0.55) y += 0.138 * sstep((0.155 - a) / 0.05) * sstep((x + 0.55) / 0.08);   // тоннель
+      if (x > -0.42 && x < 0.58) {                                               // поперечные выштамповки (рёбра жёсткости)
+        for (const rx of [0.42, 0.16, -0.12]) y += 0.007 * Math.exp(-(((x - rx) / 0.025) ** 2)) * sstep((a - 0.2) / 0.03) * sstep((w - 0.1 - a) / 0.03);
+      }
+      const d = Math.hypot(x + 1.78, z);                                         // ниша запасного колеса
+      if (d < 0.37) y = Math.min(y, 0.205 + (y - 0.205) * sstep((d - 0.31) / 0.06));
+      if (x > -1.71 && x < -0.89) y += (0.70 - y) * sstep((a - 0.575) / 0.02);   // задние колёсные ниши
+      return y + (interp(KZb, x) + 0.004 - y) * sstep((a - (w - 0.07)) / 0.07); // к порогу
+    };
+    const NX = 230, NZ = 90, x0 = -2.16, x1 = 0.76, pos = [], idx = [];
+    for (let i = 0; i <= NX; i++) {
+      const x = x0 + (x1 - x0) * i / NX, w = W(x);
+      for (let j = 0; j <= NZ; j++) { const z = -w + 2 * w * j / NZ; pos.push(x, floorY(x, z), z); }
+    }
+    for (let i = 0; i < NX; i++) for (let j = 0; j < NZ; j++) { const a = i * (NZ + 1) + j, b = a + NZ + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+    const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setIndex(idx); fg.computeVertexNormals();
+    // брус между двумя точками (сечение w×h, ребром вниз), для лонжеронов и поперечин
+    const beam = (a, b, w, h, m = M.under) => {
+      const A = V(...a), B = V(...b), o = box(A.distanceTo(B), h, w, m, 0, 0, 0, Math.min(0.008, h / 3));
+      o.position.copy(A).add(B).multiplyScalar(0.5); o.quaternion.setFromUnitVectors(V(1, 0, 0), B.clone().sub(A).normalize()); return o;
+    };
+    const ub = [mesh(fg, M.under)];
+    for (const s of [-1, 1]) {
+      // лонжероны пола: от моторного отсека под передним полом, через подъём — под пол багажника до задней панели
+      ub.push(beam([1.0, 0.30, s * 0.60], [0.70, 0.205, s * 0.48], 0.065, 0.05), beam([0.70, 0.205, s * 0.48], [-0.42, 0.2, s * 0.47], 0.065, 0.045),
+        beam([-0.42, 0.2, s * 0.47], [-0.62, 0.395, s * 0.52], 0.065, 0.045), beam([-0.62, 0.395, s * 0.52], [-2.10, 0.39, s * 0.52], 0.07, 0.045));
+      // отбортовка порога (сварной фланец) и домкратные упоры
+      ub.push(beam([0.90, interp(KZb, 0.9) - 0.008, s * (interp(KW, 0) - 0.105)], [-0.90, interp(KZb, -0.9) - 0.008, s * (interp(KW, 0) - 0.105)], 0.004, 0.022));
+      for (const jx of [0.62, -0.72]) ub.push(box(0.10, 0.012, 0.03, M.steel, jx, interp(KZb, jx) - 0.016, s * (interp(KW, 0) - 0.105), 0.003));
+      // хомуты бака
+      ub.push(beam([-0.66 - 0.02 * s, 0.205, -0.48], [-0.66 - 0.02 * s, 0.205, 0.48], 0.03, 0.004, M.steel));
+    }
+    // поперечины: у подъёма пола и задняя (под панелью)
+    ub.push(beam([-0.47, 0.25, -0.70], [-0.47, 0.25, 0.70], 0.07, 0.05), beam([-2.06, 0.40, -0.66], [-2.06, 0.40, 0.66], 0.06, 0.05));
+    // термоэкраны над выхлопом: в тоннеле над катализатором/резонатором и над глушителем
+    ub.push(beam([0.88, 0.352, 0], [-0.42, 0.352, 0], 0.22, 0.004, M.shieldAlu), beam([-1.64, 0.385, -0.50], [-2.08, 0.385, -0.50], 0.30, 0.004, M.shieldAlu));
+    // резиновые подвесы выхлопа
+    for (const [x, y0, y1, z] of [[0.15, 0.36, 0.30, 0.04], [-0.32, 0.36, 0.30, -0.04], [-0.95, 0.42, 0.285, -0.56], [-1.72, 0.40, 0.355, -0.38], [-2.02, 0.40, 0.355, -0.62]])
+      ub.push(cylBetween([x, y0, z], [x, y1, z], 0.006, M.steel, 6), box(0.035, 0.022, 0.012, M.rubber, x, (y0 + y1) / 2, z, 0.004));
+    // дренажные пробки
+    for (const [x, z] of [[0.35, 0.32], [0.35, -0.32], [-0.20, 0.38], [-0.20, -0.38], [-1.35, 0.30], [-1.35, -0.30], [-1.78, 0]])
+      ub.push(cyl(0.016, 0.006, M.rubber, 'y', x, floorY(x, z) - 0.003, z, 14));
+    part('underbody', grp(...ub), null, { body: true });
   }
 
   /* ================= ДВИГАТЕЛЬ 4G18 ================= */
@@ -761,21 +1067,46 @@ window.L9Model = function (lib) {
     box(0.02, 0.12, 0.012, M.iron, EX - 0.05, CRY - 0.01, -0.172, 0.004)
   ), mv([0, 0, -1], 0.3));
   // по фото: клапанная крышка серебристая (литьё), крышка маслозаливной горловины чёрная спереди справа
-  part('valve-cover', grp(
-    box(0.20, 0.07, 0.40, M.alu, EX, 0.915, 0.14, 0.03),
-    box(0.16, 0.008, 0.30, M.steel, EX, 0.952, 0.14, 0.004),
-    box(0.06, 0.006, 0.20, M.dark, EX + 0.06, 0.957, 0.10, 0.002),
-    cyl(0.026, 0.022, M.black, 'y', EX + 0.05, 0.958, 0.25, 20)
-  ), mv([0, 1, 0], 0.3));
+  {
+    // клапанная крышка: литая, со скосами по краям, продольными рёбрами, средней «дорожкой» со свечными колодцами,
+    // 12 болтов по периметру с шайбами-уплотнителями, маслозаливная крышка с рифлением, клапан вентиляции картера
+    const vc = [
+      box(0.20, 0.05, 0.40, M.alu, EX, 0.905, 0.14, 0.022),
+      box(0.17, 0.03, 0.37, M.alu, EX, 0.94, 0.14, 0.014),
+      box(0.05, 0.012, 0.36, M.steel, EX, 0.958, 0.14, 0.004),                         // средняя дорожка
+      ...[-0.072, -0.05, 0.05, 0.072].map(dx => box(0.006, 0.01, 0.30, M.alu, EX + dx, 0.958, 0.14, 0.002)),  // рёбра
+      box(0.21, 0.008, 0.41, M.dark, EX, 0.878, 0.14, 0.003),                          // прокладка-фланец
+      ...[-0.09, 0.09].flatMap(dx => [-0.035, 0.065, 0.165, 0.265].map(z => bolt([EX + dx, 0.93, z], [0, 1, 0], 0.005))),
+      ...[0.14 - 0.19, 0.14 + 0.19].flatMap(z => [-0.05, 0.05].map(dx => bolt([EX + dx, 0.928, z], [0, 1, 0], 0.005))),
+      // маслозаливная крышка (чёрная, рифлёная) и клапан вентиляции картера
+      cyl(0.028, 0.02, M.black, 'y', EX + 0.05, 0.965, 0.25, 24),
+      ...Array.from({ length: 12 }, (_, i) => { const a = i * PI / 6; return box(0.004, 0.018, 0.006, M.black, EX + 0.05 + Math.cos(a) * 0.028, 0.965, 0.25 + Math.sin(a) * 0.028, 0.001); }),
+      cyl(0.012, 0.02, M.rubber, 'y', EX - 0.06, 0.962, 0.30, 12),
+    ];
+    part('valve-cover', grp(...vc), mv([0, 1, 0], 0.3));
+  }
   part('spark-plugs', grp(...CYLZ.map(z => grp(
     cyl(0.009, 0.06, M.steel, 'y', EX, 0.86, z, 12),
     cyl(0.011, 0.03, M.tank, 'y', EX, 0.90, z, 12)
   ))), mv([0, 1, 0], 0.32));
-  part('ignition', grp(
-    box(0.08, 0.06, 0.09, M.black, EX - 0.07, 0.93, -0.11, 0.01),
-    ...CYLZ.map(z => cyl(0.012, 0.03, M.black, 'y', EX, 0.958, z, 12)),
-    ...CYLZ.map(z => tube([[EX - 0.05, 0.955, -0.09], [EX - 0.04, 0.972, (z - 0.09) / 2], [EX, 0.968, z]], 0.006, M.hose, false, 24, 6))
-  ), mv([0, 1, -0.2], 0.25));
+  {
+    // катушка зажигания (блок на 4 вывода) на торце ГБЦ со стороны КПП и высоковольтные провода с колпачками,
+    // провода уложены в держатель-гребёнку на крышке; разъём питания с проводами
+    const coil = [box(0.08, 0.06, 0.09, M.black, EX - 0.07, 0.93, -0.11, 0.01),
+      ...[-0.13, -0.09].flatMap(z => [-0.02, 0.02].map(dx => cyl(0.009, 0.018, M.black, 'y', EX - 0.07 + dx, 0.968, z, 12))),
+      box(0.03, 0.02, 0.025, M.conn, EX - 0.115, 0.925, -0.11, 0.004),
+      tube([[EX - 0.13, 0.925, -0.11], [EX - 0.16, 0.90, -0.13], [EX - 0.19, 0.89, -0.13]], 0.004, M.wireK, false, 12, 5),
+      ...[-0.06, 0.07].map(dx => bolt([EX - 0.07 + dx * 0.5, 0.962, -0.07], [0, 1, 0], 0.004))];
+    const towers = [[-0.09, -0.13], [-0.05, -0.13], [-0.09, -0.09], [-0.05, -0.09]];
+    const leads = CYLZ.map((z, i) => {
+      const [dx, tz] = towers[i], a = [EX - 0.07 + (dx + 0.07), 0.978, tz];
+      const pts = [a, [a[0] + 0.01, 0.99, tz + 0.03], [EX - 0.02, 0.985, (tz + z) / 2 + 0.02], [EX - 0.004, 0.975, z - 0.01], [EX, 0.968, z]];
+      return grp(tube(pts, 0.0038, M.hose, false, 30, 8), cyl(0.0085, 0.028, M.black, 'y', EX, 0.968, z, 12),
+        cyl(0.0075, 0.016, M.black, 'y', a[0], a[1], a[2], 10));
+    });
+    const comb = box(0.024, 0.012, 0.03, M.black, EX - 0.02, 0.988, 0.0, 0.003);
+    part('ignition', grp(...coil, ...leads, comb), mv([0, 1, -0.2], 0.25));
+  }
   // по фото carpod (4G18 в Lancer IX): литой алюминиевый впуск — четыре патрубка дугой от ГБЦ назад
   // к ресиверу вдоль щита, дроссель на левом торце ресивера, к нему шланг от корпуса фильтра
   part('intake-manifold', grp(
@@ -842,11 +1173,24 @@ window.L9Model = function (lib) {
   part('crank-pulley', grp(cyl(0.075, 0.035, M.iron, 'z', EX, CRY, 0.43, 32), cyl(0.012, 0.02, M.steel, 'z', EX, CRY, 0.455, 6)), mv([0, 0, 1], 0.3));
   part('pump-pulley', cyl(0.055, 0.02, M.steel, 'z', 1.57, 0.68, 0.43, 28), mv([0, 0, 1], 0.28));
   part('water-pump', grp(cyl(0.045, 0.06, M.alu, 'z', 1.57, 0.68, 0.36), cyl(0.012, 0.04, M.steel, 'z', 1.57, 0.68, 0.40, 8)), mv([0.3, 0, 1], 0.3));
-  part('alternator', grp(
-    cyl(0.065, 0.13, M.alu, 'z', 1.67, 0.585, 0.30, 24),
-    cyl(0.03, 0.025, M.steel, 'z', 1.67, 0.585, 0.43, 16),
-    box(0.03, 0.02, 0.02, M.red, 1.67, 0.655, 0.27, 0.004)
-  ), mv([1, 0, 0.5], 0.35));
+  {
+    // генератор: литой корпус с окнами охлаждения, крыльчатка за шкивом, ручьевой шкив, вывод «B+» под красным колпачком,
+    // разъём, натяжная планка и болты крепления
+    const AX = 1.67, AY = 0.585;
+    const alt = [cyl(0.065, 0.11, M.alu, 'z', AX, AY, 0.30, 28),
+      ...Array.from({ length: 14 }, (_, i) => { const a = i * 2 * PI / 14, o = box(0.012, 0.004, 0.06, M.dark, AX + Math.cos(a) * 0.064, AY + Math.sin(a) * 0.064, 0.30, 0.001); o.rotation.z = a; return o; }),
+      cyl(0.058, 0.012, M.steel, 'z', AX, AY, 0.362, 20),                                 // крыльчатка
+      ...Array.from({ length: 10 }, (_, i) => { const a = i * 2 * PI / 10, o = box(0.05, 0.004, 0.01, M.steel, AX + Math.cos(a) * 0.028, AY + Math.sin(a) * 0.028, 0.37, 0.001); o.rotation.z = a; return o; }),
+      cyl(0.03, 0.028, M.steel, 'z', AX, AY, 0.43, 20),
+      ...[-0.008, 0, 0.008].map(dz => ring(V(AX, AY, 0.43 + dz), V(0, 0, 1), 0.03, 0.0018, M.dark)),
+      cyl(0.008, 0.012, M.steel, 'z', AX, AY, 0.448, 6),
+      cyl(0.045, 0.02, M.dark, 'z', AX, AY, 0.236, 20),                                   // задняя крышка
+      cyl(0.008, 0.02, M.red, 'z', AX - 0.02, AY + 0.02, 0.22, 10),                       // вывод B+
+      box(0.025, 0.018, 0.02, M.conn, AX + 0.025, AY + 0.025, 0.228, 0.004),
+      box(0.03, 0.012, 0.14, M.steel, AX - 0.06, AY + 0.055, 0.32, 0.003),                // натяжная планка
+      ...[0.25, 0.37].map(z => bolt([AX - 0.06, AY + 0.062, z], [0, 1, 0], 0.005))];
+    part('alternator', grp(...alt), mv([1, 0, 0.5], 0.35));
+  }
   part('ps-pump', grp(cyl(0.045, 0.10, M.alu, 'z', 1.30, 0.66, 0.31), cyl(0.06, 0.02, M.steel, 'z', 1.30, 0.66, 0.43, 24)), mv([-0.3, 0.6, 1], 0.32));
   part('ac-compressor', grp(cyl(0.06, 0.16, M.alu, 'z', 1.67, 0.40, 0.30), cyl(0.055, 0.03, M.steel, 'z', 1.67, 0.40, 0.44, 24)), mv([1, -0.6, 0], 0.35));
   part('drive-belts', grp(
@@ -865,44 +1209,112 @@ window.L9Model = function (lib) {
   part('thermostat', grp(cyl(0.035, 0.05, M.alu, 'z', 1.57, 0.68, -0.10), cyl(0.016, 0.05, M.alu, 'x', 1.62, 0.68, -0.10, 10)), mv([0.5, 0.6, -0.4], 0.3));
 
   /* ================= ОХЛАЖДЕНИЕ ================= */
+  // радиатор: соты — частые горизонтальные трубки с пластинами, по бокам пластиковые бачки с рёбрами, кронштейны с подушками
   part('radiator', grp(
-    box(0.03, 0.40, 1.04, M.dark, 1.99, 0.58, -0.02, 0.004),
+    box(0.022, 0.40, 1.04, M.dark, 1.99, 0.58, -0.02, 0.002),
+    ...Array.from({ length: 34 }, (_, i) => box(0.026, 0.0035, 1.02, M.alu, 1.99, 0.39 + i * 0.0115, -0.02, 0)),
     box(0.04, 0.42, 0.05, M.black, 1.99, 0.58, -0.565, 0.01),
-    box(0.04, 0.42, 0.05, M.black, 1.99, 0.58, 0.525, 0.01)
+    box(0.04, 0.42, 0.05, M.black, 1.99, 0.58, 0.525, 0.01),
+    ...[-0.565, 0.525].flatMap(z => [0.42, 0.50, 0.58, 0.66, 0.74].map(y => box(0.046, 0.006, 0.054, M.black, 1.99, y, z, 0.002))),
+    ...[-0.4, 0.38].map(z => cyl(0.018, 0.02, M.rubber, 'y', 1.99, 0.795, z, 12)),
+    cyl(0.01, 0.02, M.yellow, 'x', 2.012, 0.40, 0.50, 8)                                     // сливная пробка
   ), mv([0, 1, 0], 0.6));
+  // два вентилятора в кожухе: кожух с кольцами, 7 лопастей с наклоном, моторы на стойках, разъёмы
   part('fans', grp(
-    ...[-0.26, 0.24].map(z => grp(
-      box(0.04, 0.34, 0.44, M.black, 1.945, 0.57, z, 0.01),
-      cyl(0.15, 0.015, M.plastic, 'x', 1.93, 0.57, z, 24),
-      cyl(0.04, 0.06, M.dark, 'x', 1.91, 0.57, z, 16)
-    ))
+    ...[-0.26, 0.24].map(z => {
+      // кожух — пластина с круглым окном и отбортовкой; за ним (со стороны мотора) — лопасти, мотор на 4 стойках
+      const sh = new THREE.Shape(), w = 0.22, hh = 0.17, r = 0.02;
+      sh.moveTo(-w + r, -hh); sh.lineTo(w - r, -hh); sh.quadraticCurveTo(w, -hh, w, -hh + r); sh.lineTo(w, hh - r); sh.quadraticCurveTo(w, hh, w - r, hh);
+      sh.lineTo(-w + r, hh); sh.quadraticCurveTo(-w, hh, -w, hh - r); sh.lineTo(-w, -hh + r); sh.quadraticCurveTo(-w, -hh, -w + r, -hh);
+      const hole = new THREE.Path(); hole.absarc(0, 0, 0.152, 0, PI * 2, true); sh.holes.push(hole);
+      const shG = new THREE.ExtrudeGeometry(sh, { depth: 0.018, bevelEnabled: false, curveSegments: 40 }); shG.rotateY(PI / 2);
+      const plate = mesh(shG, M.black); plate.position.set(1.957, 0.57, z);
+      const lipG = new THREE.CylinderGeometry(0.154, 0.154, 0.03, 48, 1, true); lipG.rotateZ(-PI / 2);
+      const lip = mesh(lipG, M.black); lip.position.set(1.945, 0.57, z);
+      const g = grp(plate, lip,
+        cyl(0.04, 0.06, M.dark, 'x', 1.905, 0.57, z, 16), cyl(0.032, 0.03, M.plastic, 'x', 1.935, 0.57, z, 16),
+        box(0.025, 0.02, 0.025, M.conn, 1.895, 0.62, z + 0.03, 0.004));
+      for (let i = 0; i < 7; i++) {
+        const a = i * 2 * PI / 7, bl = box(0.004, 0.11, 0.05, M.plastic, 1.942, 0.57 + Math.sin(a) * 0.085, z + Math.cos(a) * 0.085, 0.002);
+        bl.rotation.x = -a + PI / 2; bl.rotateY(0.45); g.add(bl);
+      }
+      for (const a of [PI / 4, 3 * PI / 4, 5 * PI / 4, 7 * PI / 4]) g.add(cylBetween([1.905, 0.57, z], [1.93, 0.57 + Math.sin(a) * 0.153, z + Math.cos(a) * 0.153], 0.004, M.black, 6));
+      return g;
+    })
   ), mv([0, 1, 0], 0.55));
   part('condenser', box(0.02, 0.38, 1.10, M.iron, 2.03, 0.58, -0.02, 0.003), mv([1, 0.3, 0], 0.4));
   part('coolant-tank', grp(
-    box(0.05, 0.12, 0.08, M.tank, 1.925, 0.775, -0.615, 0.012),
+    box(0.054, 0.124, 0.084, M.tankClear, 1.925, 0.775, -0.615, 0.012),
+    box(0.046, 0.07, 0.076, M.coolant, 1.925, 0.75, -0.615, 0.008),
+    ...[0.80, 0.745].map(y => box(0.03, 0.0025, 0.0015, M.black, 1.925, y, -0.5745, 0)),          // FULL / LOW
     cyl(0.016, 0.015, M.black, 'y', 1.925, 0.842, -0.615, 12),
     tube([[1.925, 0.80, -0.575], [1.96, 0.82, -0.40], [1.985, 0.815, -0.23]], 0.005, M.hose, false, 16, 6)
   ), mv([0, 1, 0], 0.3));
-  part('rad-hose-upper', tube([[1.985, 0.775, -0.18], [1.80, 0.80, -0.15], [1.66, 0.80, -0.12], [1.56, 0.79, -0.09]], 0.018, M.hose, false, 30, 8), mv([0, 1, 0], 0.25));
-  part('rad-hose-lower', tube([[1.98, 0.40, -0.50], [1.82, 0.46, -0.40], [1.68, 0.62, -0.18], [1.60, 0.68, -0.11]], 0.018, M.hose, false, 30, 8), mv([0.5, -0.4, -0.5], 0.25));
+  {
+    const up = [[1.985, 0.775, -0.18], [1.80, 0.80, -0.15], [1.66, 0.80, -0.12], [1.56, 0.79, -0.09]];
+    const lo = [[1.98, 0.40, -0.50], [1.82, 0.46, -0.40], [1.68, 0.62, -0.18], [1.60, 0.68, -0.11]];
+    part('rad-hose-upper', grp(tube(up, 0.018, M.hose, false, 30, 10), clamps(up, 0.018, M.steel)), mv([0, 1, 0], 0.25));
+    part('rad-hose-lower', grp(tube(lo, 0.018, M.hose, false, 30, 10), clamps(lo, 0.018, M.steel)), mv([0.5, -0.4, -0.5], 0.25));
+  }
   part('washer-tank', grp(box(0.12, 0.20, 0.12, M.washer, 1.95, 0.50, 0.68, 0.02), cyl(0.018, 0.20, M.washer, 'y', 1.90, 0.68, 0.70, 10)), mv([0.3, -0.5, 1], 0.35));
   part('ps-reservoir', grp(cyl(0.045, 0.09, M.tank, 'y', 1.62, 0.825, 0.60, 24), cyl(0.03, 0.02, M.black, 'y', 1.62, 0.88, 0.60, 16)), mv([0, 1, 0], 0.25));
 
   /* ================= ТОРМОЗА (гидравлика) ================= */
   part('brake-booster', cyl(0.12, 0.14, M.black, 'x', 0.85, 0.76, -0.42, 32), mv([0.3, 0.5, -0.4], 0.35));
-  part('master-cyl', grp(cyl(0.03, 0.16, M.alu, 'x', 1.0, 0.78, -0.42, 16), box(0.07, 0.06, 0.09, M.tank, 1.0, 0.84, -0.42, 0.01), cyl(0.024, 0.02, M.black, 'y', 1.0, 0.88, -0.40, 16)), mv([0.6, 0.6, 0], 0.3));
+  // ГТЦ: литой корпус с фланцем к усилителю и двумя выходами (штуцеры с гайками трубок); сверху полупрозрачный
+  // бачок — видно уровень жидкости между метками MAX/MIN, крышка с датчиком уровня и разъёмом
+  part('master-cyl', grp(
+    cyl(0.03, 0.16, M.alu, 'x', 1.0, 0.78, -0.42, 16),
+    box(0.016, 0.085, 0.13, M.alu, 0.93, 0.78, -0.42, 0.006),
+    ...[-0.05, 0.05].map(dz => cyl(0.009, 0.012, M.steel, 'x', 0.944, 0.78, -0.42 + dz, 6)),
+    ...[0.97, 1.03].map(x => grp(cyl(0.012, 0.012, M.alu, 'z', x, 0.775, -0.452, 12), cyl(0.0075, 0.012, M.steel, 'z', x, 0.775, -0.462, 6))),
+    box(0.03, 0.02, 0.05, M.alu, 1.0, 0.808, -0.42, 0.004),
+    box(0.078, 0.066, 0.104, M.tankClear, 1.0, 0.85, -0.42, 0.012),
+    box(0.07, 0.038, 0.096, M.brakeFluid, 1.0, 0.838, -0.42, 0.006),
+    ...[0.866, 0.832].map(y => box(0.0015, 0.0025, 0.03, M.black, 1.0395, y, -0.44, 0)),
+    cyl(0.026, 0.022, M.black, 'y', 1.0, 0.894, -0.415, 20),
+    ...Array.from({ length: 10 }, (_, i) => { const a = i * PI / 5; return box(0.004, 0.018, 0.006, M.black, 1.0 + Math.cos(a) * 0.026, 0.894, -0.415 + Math.sin(a) * 0.026, 0.001); }),
+    box(0.016, 0.014, 0.02, M.conn, 1.0, 0.912, -0.415, 0.003),
+    tube([[1.0, 0.918, -0.415], [1.02, 0.93, -0.46], [1.06, 0.90, -0.52]], 0.0025, M.wireK, false, 10, 5)
+  ), mv([0.6, 0.6, 0], 0.3));
 
   /* ================= ЭЛЕКТРИКА ================= */
   part('battery', grp(
     box(0.17, 0.19, 0.25, M.battery, 1.78, 0.74, -0.55, 0.01),
     box(0.15, 0.012, 0.23, M.dark, 1.78, 0.838, -0.55, 0.004),
     box(0.002, 0.08, 0.16, M.blue, 1.866, 0.75, -0.55, 0.001),
+    ...[-0.015, 0.015].flatMap(dx => [-0.6, -0.2, 0.2, 0.6].map(k => box(0.002, 0.15, 0.008, M.battery, 1.78 + dx * 6, 0.735, -0.55 + k * 0.12, 0.001))),  // рёбра по бокам
+    ...Array.from({ length: 6 }, (_, i) => cyl(0.011, 0.006, M.dark, 'y', 1.815, 0.846, -0.63 + i * 0.032, 12)),            // пробки банок
     cyl(0.012, 0.02, M.red, 'y', 1.74, 0.85, -0.46, 10),
     cyl(0.012, 0.02, M.black, 'y', 1.74, 0.85, -0.64, 10),
+    // клеммы с болтами и красная крышка «плюса»
+    box(0.03, 0.016, 0.035, M.alu, 1.74, 0.862, -0.46, 0.004), box(0.03, 0.016, 0.035, M.alu, 1.74, 0.862, -0.64, 0.004),
+    box(0.05, 0.03, 0.05, M.red, 1.74, 0.872, -0.455, 0.008),
+    // прижимная планка с J-болтами
     box(0.03, 0.012, 0.27, M.steel, 1.80, 0.848, -0.55, 0.004),
+    ...[-0.69, -0.41].map(z => cylBetween([1.80, 0.85, z], [1.80, 0.64, z], 0.004, M.steel, 8)),
+    ...[-0.69, -0.41].map(z => cyl(0.008, 0.01, M.steel, 'y', 1.80, 0.86, z, 6)),
     box(0.19, 0.012, 0.27, M.black, 1.78, 0.64, -0.55, 0.004)
   ), mv([0, 1, 0], 0.5));
-  part('fusebox-engine', grp(box(0.20, 0.09, 0.15, M.black, 1.52, 0.835, -0.60, 0.012), box(0.19, 0.012, 0.14, M.plastic, 1.52, 0.885, -0.60, 0.006), box(0.03, 0.02, 0.03, M.steel, 1.43, 0.89, -0.60, 0.004)), mv([0, 1, 0], 0.3));
+  {
+    // блок предохранителей и реле под капотом (у левой опоры, рядом с АКБ): корпус, внутри — ряды флажковых
+    // предохранителей (цвет = номинал: коричн. 7.5 А, красн. 10 А, син. 15 А, жёлт. 20 А, зелён. 30 А), реле,
+    // силовые картриджные вставки 30–60 А, пинцет; крышка — отдельно, открывается кликом
+    const FX = 1.52, FY = 0.865, FZ = -0.60;
+    const fb = [box(0.20, 0.07, 0.15, M.black, FX, FY - 0.035, FZ, 0.01), box(0.19, 0.004, 0.14, M.plastic, FX, FY - 0.004, FZ, 0.002)];
+    const cols = [M.fuseR, M.fuseB, M.fuseY, M.fuseBr, M.fuseR, M.fuseG, M.fuseB, M.fuseR, M.fuseY, M.fuseB];
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 10; i++)
+      fb.push(box(0.011, 0.013, 0.0036, cols[(i + r * 3) % cols.length], FX - 0.075 + i * 0.0135, FY + 0.004, FZ + 0.045 + r * 0.02, 0.001));
+    for (let i = 0; i < 4; i++) fb.push(box(0.022, 0.026, 0.022, i === 2 ? M.conn : M.black, FX - 0.07 + i * 0.03, FY + 0.009, FZ - 0.005, 0.003));
+    [M.fuseP, M.fuseG, M.fuseR, M.fuseY].forEach((m, i) => fb.push(box(0.016, 0.012, 0.016, m, FX + 0.055, FY + 0.005, FZ - 0.05 + i * 0.022, 0.002)));
+    fb.push(box(0.03, 0.006, 0.008, M.label, FX + 0.06, FY + 0.003, FZ + 0.055, 0.001));                // пинцет
+    fb.push(box(0.03, 0.02, 0.03, M.steel, 1.43, FY - 0.01, FZ, 0.004));
+    part('fusebox-engine', grp(...fb), mv([0, 1, 0], 0.3));
+    // крышка на петле по наружному краю (к крылу); на обратной стороне — схема расположения
+    const lid = grp(box(0.205, 0.03, 0.155, M.black, FX, FY + 0.015, FZ, 0.01), box(0.17, 0.002, 0.12, M.label, FX, FY + 0.0005, FZ, 0.001),
+      ...[-0.07, 0.07].map(dx => box(0.02, 0.025, 0.008, M.black, FX + dx, FY + 0.002, FZ + 0.079, 0.002)));
+    hinged('fusebox-engine-lid', [lid], [FX, FY + 0.005, FZ - 0.078], [1, 0, 0], -1.9);
+  }
   // силовые провода: плюс — через блок вставок на клемме к стартеру и блоку, минус — на кузов и мотор
   part('battery-cables', grp(
     box(0.05, 0.03, 0.06, M.black, 1.74, 0.875, -0.43, 0.006),
@@ -912,14 +1324,61 @@ window.L9Model = function (lib) {
     tube([[1.74, 0.865, -0.64], [1.62, 0.80, -0.50], [1.52, 0.66, -0.12], [1.50, 0.62, -0.08]], 0.005, M.hose, false, 24, 6)
   ), mv([0, 1, 0], 0.2));
   // жгут проводов двигателя: вдоль впускной стороны к форсункам, датчикам и через щит к ЭБУ
-  part('engine-harness', grp(
-    tube([[0.77, 0.78, 0.36], [0.95, 0.86, 0.30], [1.26, 0.90, 0.30], [1.30, 0.90, 0.10], [1.30, 0.90, -0.06], [1.40, 0.88, -0.12], [1.50, 0.80, -0.13]], 0.011, M.black, false, 60, 8),
-    ...CYLZ.map(z => tube([[1.30, 0.90, z], [1.325, 0.875, z]], 0.004, M.black, false, 4, 5)),
-    tube([[1.30, 0.90, -0.06], [1.24, 0.86, -0.12], [1.23, 0.80, -0.12]], 0.005, M.black, false, 10, 5),
-    tube([[1.30, 0.90, 0.10], [1.22, 0.88, 0.07], [1.18, 0.865, 0.06]], 0.005, M.black, false, 10, 5),
-    tube([[1.26, 0.90, 0.30], [1.30, 0.80, 0.38], [1.36, 0.60, 0.40], [1.40, 0.47, 0.38]], 0.005, M.black, false, 16, 5),
-    tube([[1.50, 0.80, -0.13], [1.40, 0.66, -0.10], [1.33, 0.53, 0.14]], 0.005, M.black, false, 16, 5)
-  ), mv([0, 1, 0], 0.25));
+  // разъём: колодка, защёлка сверху и пара проводов из-под гофры (цвета — как в жгуте Mitsubishi)
+  const plug = (p, dir, cols = [M.wireK, M.wireG], w = 0.018) => {
+    const g = grp(box(0.014, 0.016, w, M.conn, 0, 0, 0, 0.003), box(0.006, 0.004, w * 0.5, M.black, 0, 0.009, 0, 0.001));
+    g.position.set(...p); g.lookAt(V(...p).add(V(...dir))); g.rotateY(PI / 2); return g;
+  };
+  const wires = (pts, cols, r = 0.0022) => cols.map((m, i) => tube(pts.map(([x, y, z], k) => [x, y + (i - (cols.length - 1) / 2) * r * 2.1 * (k > 0 && k < pts.length - 1 ? 1 : 0.6), z]), r, m, false, Math.max(6, pts.length * 5), 5));
+  {
+    // жгут двигателя: основной ствол в гофре вдоль впускной стороны над форсунками, от проходки в щите к датчикам
+    // слева; отводы в гофре потоньше, на концах — разъёмы, последние сантиметры — цветные провода
+    const trunk = [[0.79, 0.80, 0.36], [0.95, 0.875, 0.325], [1.20, 0.935, 0.322], [1.295, 0.908, 0.25], [1.298, 0.908, 0.10], [1.298, 0.908, -0.06], [1.40, 0.884, -0.12], [1.50, 0.81, -0.135]];
+    const h = [corr(trunk, 0.012, M.loom), ...[0.30, 0.04, -0.10].map(z => box(0.014, 0.028, 0.012, M.black, 1.296, 0.885, z, 0.003))];
+    // форсунки: короткие отводы к разъёмам на корпусах форсунок
+    for (const z of CYLZ) {
+      h.push(...wires([[1.298, 0.902, z + 0.012], [1.31, 0.895, z + 0.008], [1.316, 0.872, z]], [M.wireK, M.wireR]));
+      h.push(plug([1.318, 0.866, z], [1, 0, 0], null, 0.016));
+    }
+    const br = (pts, cols, end, dir, r = 0.0055) => {
+      const k = pts.length - 1, cut = pts.slice(0, k);
+      h.push(corr(cut, r, M.loom, 0.005), ...wires([cut[cut.length - 1], pts[k]], cols), plug(end, dir));
+    };
+    br([[1.298, 0.908, -0.06], [1.25, 0.89, -0.11], [1.222, 0.858, -0.14], [1.21, 0.848, -0.145]], [M.wireK, M.wireY, M.wireG], [1.207, 0.846, -0.145], [1, 0, 0]);      // ДПДЗ
+    br([[1.298, 0.908, -0.03], [1.20, 0.95, -0.10], [1.13, 0.948, -0.135], [1.118, 0.94, -0.14]], [M.wireK, M.wireB], [1.115, 0.942, -0.14], [0, 1, 0]);              // РХХ
+    br([[1.298, 0.908, 0.05], [1.22, 0.952, 0.05], [1.10, 0.95, 0.05], [1.08, 0.944, 0.05]], [M.wireK, M.wireG, M.wireW], [1.076, 0.944, 0.05], [0, 1, 0]);              // ДАД
+    br([[1.40, 0.89, -0.12], [1.45, 0.88, -0.105], [1.465, 0.872, -0.095]], [M.wireK, M.wireW], [1.47, 0.874, -0.09], [0, 1, 0]);                                        // ДПРВ
+    br([[1.50, 0.81, -0.135], [1.505, 0.80, -0.14], [1.505, 0.792, -0.14]], [M.wireG, M.wireY], [1.505, 0.79, -0.142], [0, 1, 0]);                                       // ДТОЖ
+    br([[1.26, 0.92, 0.30], [1.30, 0.82, 0.38], [1.36, 0.62, 0.40], [1.39, 0.50, 0.39], [1.40, 0.47, 0.38]], [M.wireK, M.wireW], [1.404, 0.468, 0.376], [0, 1, 0]);     // ДПКВ
+    br([[1.50, 0.81, -0.135], [1.40, 0.66, -0.10], [1.31, 0.58, 0.06], [1.312, 0.545, 0.125], [1.314, 0.535, 0.135]], [M.wireK, M.wireG], [1.312, 0.53, 0.14], [1, 0, 0]); // ДД
+    br([[1.50, 0.81, -0.135], [1.56, 0.68, -0.08], [1.63, 0.565, -0.02], [1.662, 0.535, 0.0]], [M.wireY], [1.665, 0.53, 0.0], [1, 0, 0]);                                  // давление масла
+    // датчик кислорода: разъём над щитком коллектора, от него «косичка» вниз мимо края щитка к датчику
+    br([[1.50, 0.81, -0.135], [1.58, 0.862, -0.10], [1.64, 0.864, -0.09], [1.662, 0.862, -0.09]], [M.wireK, M.wireW, M.wireB, M.wireR], [1.67, 0.862, -0.09], [1, 0, 0]);
+    h.push(tube([[1.678, 0.862, -0.09], [1.70, 0.82, -0.095], [1.705, 0.76, -0.088], [1.705, 0.745, 0.0], [1.705, 0.725, 0.07]], 0.003, M.hose, false, 24, 6));
+    // провод «B+» генератора и колодка возбуждения — спереди мотора вниз и к блоку предохранителей
+    h.push(tube([[1.65, 0.605, 0.205], [1.74, 0.56, 0.17], [1.74, 0.50, 0.0], [1.71, 0.50, -0.20], [1.64, 0.62, -0.45], [1.58, 0.75, -0.55], [1.56, 0.788, -0.58]], 0.0045, M.wireR, false, 48, 6));
+    h.push(...wires([[1.695, 0.62, 0.225], [1.746, 0.566, 0.17], [1.748, 0.506, 0.0], [1.716, 0.506, -0.20], [1.646, 0.628, -0.45]], [M.wireW, M.wireG]));
+    part('engine-harness', grp(...h), mv([0, 1, 0], 0.25));
+  }
+  {
+    // передний жгут: от блока предохранителей вперёд по брызговику и вдоль рамки радиатора к фарам, вентиляторам,
+    // звуковому сигналу и насосу омывателя; держатели-клипсы на рамке
+    const run = [[1.62, 0.835, -0.60], [1.80, 0.845, -0.625], [1.93, 0.84, -0.60], [2.006, 0.842, -0.45], [2.006, 0.842, 0.0], [2.006, 0.842, 0.45], [1.95, 0.835, 0.62]];
+    const h = [corr(run, 0.008, M.loom), ...[-0.30, 0.0, 0.30].map(z => box(0.014, 0.018, 0.012, M.black, 2.006, 0.842, z, 0.003))];
+    const br = (pts, cols, end, dir) => { const k = pts.length - 1; h.push(corr(pts.slice(0, k), 0.005, M.loom, 0.005), ...wires([pts[k - 1], pts[k]], cols), plug(end, dir, null, 0.022)); };
+    for (const s of [-1, 1]) br([[1.93, 0.84, s * 0.60], [1.915, 0.83, s * 0.63], [1.905, 0.815, s * 0.64]], [M.wireR, M.wireW, M.wireK], [1.902, 0.80, s * 0.64], [1, 0, 0]);  // фары
+    for (const z of [-0.23, 0.27]) br([[2.006, 0.842, z], [1.94, 0.81, z], [1.905, 0.72, z], [1.897, 0.645, z]], [M.wireB, M.wireK], [1.895, 0.632, z], [0, 1, 0]);    // вентиляторы
+    br([[2.006, 0.842, -0.40], [2.05, 0.80, -0.42], [2.06, 0.60, -0.44], [2.064, 0.52, -0.39], [2.066, 0.505, -0.365]], [M.wireG, M.wireK], [2.066, 0.505, -0.36], [0, 1, 0]); // сигнал
+    br([[1.95, 0.835, 0.60], [1.88, 0.66, 0.59], [1.90, 0.48, 0.59], [1.935, 0.44, 0.60], [1.95, 0.43, 0.607]], [M.wireB, M.wireK], [1.955, 0.428, 0.612], [0, 1, 0]);  // омыватель
+    part('front-harness', grp(...h), mv([0.4, 1, 0], 0.22));
+  }
+  // перемычки массы (плетёные): КПП — кузов и ГБЦ — моторный щит
+  part('ground-straps', grp(
+    corr([[1.50, 0.615, -0.42], [1.53, 0.69, -0.58], [1.55, 0.75, -0.665]], 0.006, M.braid, 0.004),
+    bolt([1.50, 0.615, -0.42], [0, 1, 0], 0.006), bolt([1.55, 0.752, -0.672], [0, 0, 1], 0.006),
+    corr([[1.336, 0.86, 0.35], [1.20, 0.935, 0.395], [0.96, 0.92, 0.41], [0.792, 0.86, 0.41]], 0.006, M.braid, 0.004),
+    bolt([1.338, 0.86, 0.35], [1, 0, 0], 0.006), bolt([0.787, 0.86, 0.41], [1, 0, 0], 0.006)
+  ), mv([0, 1, 0], 0.2));
   part('vacuum-hose', tube([[1.12, 0.80, -0.02], [1.02, 0.84, -0.20], [0.94, 0.82, -0.36], [0.93, 0.78, -0.42]], 0.007, M.hose, false, 30, 8), mv([0, 1, 0], 0.18));
   part('throttle-cable', tube([[0.77, 0.66, -0.36], [0.95, 0.80, -0.38], [1.10, 0.86, -0.28], [1.20, 0.84, -0.16], [1.20, 0.80, -0.13]], 0.004, M.black, false, 40, 6), mv([0, 1, 0], 0.18));
   part('ps-hoses', grp(
@@ -938,13 +1397,28 @@ window.L9Model = function (lib) {
     duct.scale.set(1, 0.8, 1.6); duct.position.set(0, 0.17, 0.205);
     part('air-intake', grp(duct, box(0.06, 0.09, 0.16, M.black, 2.02, 0.82, -0.33, 0.012)), mv([0.4, 1, 0], 0.3));
   }
-  part('heater-hoses', grp(
-    tube([[0.76, 0.64, 0.06], [1.0, 0.62, 0.10], [1.20, 0.60, -0.02], [1.33, 0.62, -0.07]], 0.012, M.hose, false, 30, 8),
-    tube([[0.76, 0.58, 0.10], [1.0, 0.56, 0.14], [1.22, 0.55, 0.0], [1.33, 0.56, -0.06]], 0.012, M.hose, false, 30, 8)
-  ), mv([0, 1, 0], 0.2));
+  {
+    const h1 = [[0.76, 0.64, 0.06], [1.0, 0.62, 0.10], [1.20, 0.60, -0.02], [1.33, 0.62, -0.07]];
+    const h2 = [[0.76, 0.58, 0.10], [1.0, 0.56, 0.14], [1.22, 0.55, 0.0], [1.33, 0.56, -0.06]];
+    part('heater-hoses', grp(tube(h1, 0.012, M.hose, false, 30, 8), tube(h2, 0.012, M.hose, false, 30, 8), clamps(h1, 0.012, M.steel), clamps(h2, 0.012, M.steel)), mv([0, 1, 0], 0.2));
+  }
   part('radiator-cap', grp(cyl(0.024, 0.018, M.yellow, 'y', 1.99, 0.81, -0.21, 20), cyl(0.018, 0.03, M.alu, 'y', 1.99, 0.79, -0.21, 16)), mv([0, 1, 0], 0.2));
   part('ecu', box(0.03, 0.15, 0.18, M.alu, 0.565, 0.70, 0.40, 0.006), mv([-1, -0.3, 0], 0.32));
-  part('fusebox-cabin', box(0.04, 0.13, 0.10, M.plastic, 0.47, 0.60, -0.66, 0.008), mv([-1, 0, 0], 0.25));
+  {
+    // монтажный блок в салоне: под панелью слева от рулевой колонки, лицом к ногам водителя;
+    // 2 столбца по 11 флажковых предохранителей, реле поворотов и реле стеклоподъёмников; крышка на петле снизу
+    const CX = 0.455, CY = 0.585, CZ = -0.60;
+    const cb = [box(0.04, 0.15, 0.12, M.plastic, CX + 0.02, CY, CZ, 0.008), box(0.004, 0.14, 0.11, M.dark, CX, CY, CZ, 0.002)];
+    const cols = [M.fuseR, M.fuseB, M.fuseY, M.fuseBr, M.fuseR, M.fuseB, M.fuseG, M.fuseR, M.fuseY, M.fuseB, M.fuseBr];
+    for (let c = 0; c < 2; c++) for (let i = 0; i < 11; i++)
+      cb.push(box(0.012, 0.0036, 0.011, cols[(i + c * 4) % cols.length], CX - 0.006, CY + 0.058 - i * 0.0105, CZ - 0.03 + c * 0.02, 0.001));
+    cb.push(box(0.022, 0.024, 0.022, M.black, CX - 0.01, CY + 0.03, CZ + 0.035, 0.003), box(0.022, 0.024, 0.022, M.conn, CX - 0.01, CY - 0.01, CZ + 0.035, 0.003));
+    cb.push(...[0.035, 0.0, -0.035].map(dz => tube([[CX + 0.04, CY - 0.07, CZ + dz], [CX + 0.06, CY - 0.11, CZ + dz * 1.4], [CX + 0.10, CY - 0.16, CZ + dz * 2]], 0.006, M.loom, false, 12, 6)));
+    part('fusebox-cabin', grp(...cb), mv([-1, 0, 0], 0.25));
+    const cover = grp(box(0.012, 0.16, 0.13, M.dash, CX - 0.012, CY, CZ, 0.006), box(0.002, 0.12, 0.1, M.label, CX - 0.0055, CY, CZ, 0.001),
+      box(0.008, 0.012, 0.05, M.dash, CX - 0.02, CY + 0.075, CZ, 0.003));
+    hinged('fusebox-cabin-cover', [cover], [CX - 0.012, CY - 0.08, CZ], [0, 0, 1], 1.7);
+  }
 
   /* ================= ТРАНСМИССИЯ ================= */
   part('gearbox', grp(
@@ -969,9 +1443,15 @@ window.L9Model = function (lib) {
       cylBetween([outer[0], outer[1] + 0.004, outer[2] - s * 0.08], outer, 0.026, M.rubber, 14, 0.042)
     ), mv([0, -0.3, s], 0.3));
   }
+  // рычаг МКПП-5: кожаный чехол гармошкой в серебристой рамке, рукоятка-«шар» со схемой передач сверху;
+  // снизу — тросы выбора и включения передач к коробке
+  const knob = sphere(0.026, M.leather, 0.165, 0.607, 0); knob.scale.set(1, 0.86, 1.05);
   part('shifter', grp(
-    cylBetween([0.20, 0.44, 0], [0.18, 0.60, 0], 0.008, M.steel),
-    sphere(0.028, M.black, 0.18, 0.62, 0),
+    cylBetween([0.19, 0.44, 0], [0.168, 0.59, 0], 0.008, M.steel),
+    knob, cyl(0.016, 0.002, M.label, 'y', 0.165, 0.629, 0, 20),
+    cyl(0.017, 0.07, M.leather, 'y', 0.176, 0.505, 0, 18, 0.048),
+    ...[[0.478, 0.046], [0.498, 0.038], [0.518, 0.029]].map(([y, r]) => ring(V(0.177, y, 0), V(0, 1, 0), r, 0.0045, M.leather)),
+    box(0.11, 0.012, 0.105, M.silver, 0.18, 0.466, 0, 0.004),
     box(0.10, 0.04, 0.08, M.dark, 0.20, 0.43, 0, 0.01),
     tube([[0.22, 0.42, 0.02], [0.60, 0.40, 0.04], [0.90, 0.48, -0.10], [1.25, 0.62, -0.30], [1.38, 0.66, -0.34]], 0.006, M.hose, false, 40, 6),
     tube([[0.22, 0.42, -0.02], [0.60, 0.39, 0.0], [0.90, 0.47, -0.14], [1.25, 0.61, -0.32], [1.42, 0.66, -0.34]], 0.006, M.hose, false, 40, 6)
@@ -1004,7 +1484,12 @@ window.L9Model = function (lib) {
     tube([[1.0, 0.78, -0.40], [1.12, 0.62, -0.52], [1.20, 0.50, -0.60], [1.22, 0.40, -0.63]], 0.004, M.copper, false, 30, 6),
     tube([[1.0, 0.78, -0.44], [0.93, 0.74, -0.10], [0.95, 0.72, 0.35], [1.12, 0.60, 0.52], [1.22, 0.40, 0.63]], 0.004, M.copper, false, 40, 6),
     tube([[0.98, 0.76, -0.42], [0.85, 0.40, -0.48], [0.40, 0.215, -0.46], [-0.80, 0.215, -0.50], [-1.15, 0.30, -0.58], [-1.28, 0.38, -0.64]], 0.004, M.copper, false, 60, 6),
-    tube([[0.98, 0.76, -0.44], [0.85, 0.40, -0.44], [0.40, 0.21, -0.42], [-0.40, 0.21, 0.40], [-0.95, 0.21, 0.52], [-1.15, 0.30, 0.58], [-1.28, 0.38, 0.64]], 0.004, M.copper, false, 60, 6)
+    tube([[0.98, 0.76, -0.44], [0.85, 0.40, -0.44], [0.40, 0.21, -0.42], [-0.40, 0.21, 0.40], [-0.95, 0.21, 0.52], [-1.15, 0.30, 0.58], [-1.28, 0.38, 0.64]], 0.004, M.copper, false, 60, 6),
+    // гибкие шланги к суппортам: кронштейн на стойке, резиновый шланг петлёй, банджо-болт на суппорте
+    ...[-1, 1].flatMap(s => [
+      box(0.016, 0.01, 0.02, M.steel, 1.22, 0.40, s * 0.63, 0.002),
+      tube([[1.22, 0.40, s * 0.63], [1.245, 0.455, s * 0.64], [1.215, 0.46, s * 0.66], [1.19, 0.425, s * 0.665]], 0.0055, M.rubber, false, 20, 8),
+      cyl(0.008, 0.01, M.steel, 'y', 1.19, 0.42, s * 0.665, 6)])
   ), mv([0, -1, 0], 0.12));
   part('horn', grp(cyl(0.045, 0.03, M.dark, 'x', 2.07, 0.47, -0.36, 24), box(0.01, 0.06, 0.02, M.steel, 2.05, 0.50, -0.36, 0.003)), mv([1, -0.4, 0], 0.25));
   for (const s of [-1, 1]) {
@@ -1036,16 +1521,32 @@ window.L9Model = function (lib) {
     ), mv([-1, 0.6, s * 0.4], 0.25));
   }
   // руль и колонка
-  part('steering-column', grp(
-    tube([[1.12, 0.45, -0.30], [0.95, 0.53, -0.33], [0.78, 0.63, -0.355], [0.58, 0.77, -0.37]], 0.011, M.steel, false, 30, 8),
-    cylBetween([0.58, 0.77, -0.37], [0.30, 0.90, -0.37], 0.035, M.plastic)
-  ), mv([-1, 0.4, 0], 0.3));
   {
+    // рулевая колонка: вал с карданом, кожух из двух половин, подрулевые переключатели (слева — свет/поворотники,
+    // справа — дворники)
+    const shroud = box(0.17, 0.085, 0.105, M.dash, 0.37, 0.868, -0.37, 0.03); shroud.rotation.z = -0.435;
+    const seam = box(0.17, 0.003, 0.107, M.seam, 0.37, 0.868, -0.37, 0); seam.rotation.z = -0.435;
+    const stalk = (sz, m) => grp(cylBetween([0.335, 0.89, -0.37 + sz * 0.05], [0.31, 0.875, -0.37 + sz * 0.17], 0.0065, m, 10),
+      cyl(0.01, 0.035, M.black, 'z', 0.31, 0.875, -0.37 + sz * 0.17, 12));
+    part('steering-column', grp(
+      tube([[1.12, 0.45, -0.30], [0.95, 0.53, -0.33], [0.78, 0.63, -0.355], [0.58, 0.77, -0.37]], 0.011, M.steel, false, 30, 8),
+      cylBetween([0.58, 0.77, -0.37], [0.30, 0.90, -0.37], 0.03, M.plastic),
+      shroud, seam, stalk(-1, M.black), stalk(1, M.black)
+    ), mv([-1, 0.4, 0], 0.3));
+  }
+  {
+    // руль: 4 спицы (две почти горизонтальные, две вниз «на 5 и 7 часов»), обод с утолщениями под хват,
+    // подушка безопасности в ступице
     const sw = new THREE.Group();
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.017, 10, 48), M.black);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.0185, 12, 64), M.leather);
     ring.rotation.y = PI / 2; sw.add(ring);
-    const hub = cyl(0.075, 0.06, M.black, 'x', 0.02, 0, 0, 24); sw.add(hub);
-    [0, 2.1, -2.1].forEach(a => { const sp = box(0.02, 0.16, 0.03, M.dark, 0, -Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0.005); sp.rotation.x = a; sw.add(sp); });
+    sw.add(cyl(0.06, 0.05, M.black, 'x', 0.025, 0, 0, 24));
+    const pad = box(0.05, 0.13, 0.155, M.leather, -0.02, 0.005, 0, 0.022); sw.add(pad);
+    sw.add(box(0.004, 0.02, 0.05, M.silver, -0.046, 0.01, 0, 0.002));                                  // шильдик
+    for (const a of [1.42, -1.42, 0.52, -0.52]) {
+      const len = 0.13, sp = box(0.018, len, a === 1.42 || a === -1.42 ? 0.04 : 0.03, M.black, -0.004, -Math.cos(a) * 0.118, Math.sin(a) * 0.118, 0.006);
+      sp.rotation.x = -a; sw.add(sp);
+    }
     sw.position.set(0.24, 0.93, -0.37); sw.rotation.z = -0.445;
     part('steering-wheel', sw, mv([-1, 0.3, 0], 0.35));
   }
@@ -1084,7 +1585,11 @@ window.L9Model = function (lib) {
     part('shoes-r' + sd, sh, mv([0, 0.4, s], 0.3));
   }
   part('handbrake', grp(
-    cylBetween([-0.12, 0.49, 0.0], [0.06, 0.53, 0.0], 0.012, M.black),
+    // рычаг стояночного тормоза между сиденьями: ось спереди, ручка в коже назад-вверх, кнопка фиксатора на торце
+    cylBetween([-0.05, 0.43, 0.0], [-0.18, 0.475, 0.0], 0.012, M.black),
+    cylBetween([-0.18, 0.475, 0.0], [-0.285, 0.512, 0.0], 0.016, M.leather, 14),
+    cylBetween([-0.285, 0.512, 0.0], [-0.295, 0.515, 0.0], 0.008, M.silver, 12),
+    box(0.11, 0.03, 0.05, M.leather, -0.05, 0.43, 0, 0.012),
     tube([[-0.05, 0.25, 0], [-0.45, 0.20, 0.30], [-0.95, 0.21, 0.56], [-1.27, 0.30, 0.62]], 0.004, M.steel, false, 30, 6),
     tube([[-0.05, 0.25, 0], [-0.45, 0.20, -0.30], [-0.95, 0.21, -0.56], [-1.27, 0.30, -0.62]], 0.004, M.steel, false, 30, 6)
   ), mv([0, 1, 0], 0.22));
@@ -1119,64 +1624,269 @@ window.L9Model = function (lib) {
   }
 
   /* ================= САЛОН ================= */
-  part('dashboard', grp(
-    box(0.34, 0.30, 1.44, M.dash, 0.57, 0.80, 0, 0.05),
-    box(0.10, 0.30, 0.26, M.dash, 0.45, 0.56, 0, 0.02)
-  ), mv([-1, 0.25, 0], 0.55));
-  part('cluster', grp(
-    box(0.06, 0.13, 0.30, M.black, 0.40, 0.88, -0.37, 0.01),
-    box(0.12, 0.02, 0.34, M.dash, 0.43, 0.955, -0.37, 0.008),
-    cyl(0.045, 0.005, M.gauge, 'x', 0.369, 0.88, -0.44, 24),
-    cyl(0.045, 0.005, M.gauge, 'x', 0.369, 0.88, -0.30, 24)
+  // ---- панель приборов: литой профиль (вид сбоку) — верх под лобовым стеклом, скруглённая кромка, лицевая
+  // поверхность с наклоном, снизу — к щиту; по ширине между дверями, торцы скруглены
+  const DASH_F = y => 0.395 + (0.90 - y) * 0.172;            // лицевая поверхность: x на высоте y
+  const DASH_A = Math.atan2(0.055, 0.32);                     // её наклон
+  // группа «на лицевой поверхности»: локальная −x смотрит в салон
+  const onFace = (y, z, ...ch) => { const g = grp(...ch); g.position.set(DASH_F(y), y, z); g.rotation.z = DASH_A; return g; };
+  {
+    const sh = new THREE.Shape();
+    sh.moveTo(0.395, 0.90); sh.lineTo(0.45, 0.58); sh.quadraticCurveTo(0.47, 0.50, 0.56, 0.50); sh.lineTo(0.76, 0.50);
+    sh.lineTo(0.772, 0.99); sh.quadraticCurveTo(0.66, 1.0, 0.50, 0.968); sh.quadraticCurveTo(0.40, 0.95, 0.395, 0.90);
+    const dg = new THREE.ExtrudeGeometry(sh, { depth: 1.42, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelOffset: -0.02, bevelSegments: 4, curveSegments: 16 });
+    dg.translate(0, 0, -0.71);
+    // вентиляционная решётка: рамка, тёмный провал, горизонтальные ламели, «флажок» регулировки
+    // b — где лицевая плоскость основания (0 — сама панель, −0.013 — накладка центральной консоли)
+    const vent = (w, h, b = 0) => grp(box(0.004, h, w, M.hole, b - 0.003, 0, 0, 0),
+      ...[-1, 1].map(k => box(0.016, 0.007, w + 0.014, M.plastic, b - 0.008, k * (h / 2 + 0.0035), 0, 0.002)),
+      ...[-1, 1].map(k => box(0.016, h, 0.007, M.plastic, b - 0.008, 0, k * (w / 2 + 0.0035), 0.002)),
+      ...Array.from({ length: 5 }, (_, i) => box(0.012, 0.003, w - 0.004, M.slat, b - 0.01, -h / 2 + (i + 0.5) * h / 5, 0, 0)),
+      box(0.006, 0.012, 0.008, M.silver, b - 0.019, 0, 0, 0.002));
+    const defrost = box(0.05, 0.004, 1.0, M.hole, 0.70, 0.997, 0, 0.001);   // щель обдува стекла
+    part('dashboard', grp(mesh(dg, M.dash), defrost,
+      // центральная консоль панели: накладка в серебре по контуру, два центральных дефлектора, кнопка «аварийки»
+      onFace(0.74, 0, box(0.008, 0.36, 0.27, M.silver, -0.004, 0, 0, 0.003), box(0.01, 0.34, 0.25, M.plastic, -0.008, 0, 0, 0.003)),
+      onFace(0.875, -0.065, vent(0.10, 0.06, -0.013)), onFace(0.875, 0.065, vent(0.10, 0.06, -0.013)),
+      onFace(0.875, 0, box(0.016, 0.022, 0.022, M.red, -0.014, 0, 0, 0.004)),
+      // боковые дефлекторы у дверей и ниша/прикуриватель внизу консоли
+      onFace(0.875, -0.62, vent(0.09, 0.06)), onFace(0.875, 0.62, vent(0.09, 0.06)),
+      onFace(0.595, -0.03, box(0.016, 0.04, 0.12, M.hole, -0.01, 0, 0, 0.004)),
+      onFace(0.595, 0.065, cyl(0.011, 0.016, M.silver, 'x', -0.012, 0, 0, 14), cyl(0.008, 0.017, M.black, 'x', -0.013, 0, 0, 12)),
+      // нижняя накладка под рулём (защита коленей) со щитком блока предохранителей рядом
+      onFace(0.66, -0.30, box(0.01, 0.12, 0.40, M.dash, -0.005, 0, 0, 0.004)),
+      // ниша бардачка — тёмный проём за крышкой (виден, когда бардачок открыт)
+      onFace(0.69, 0.39, box(0.004, 0.165, 0.355, M.hole, 0.002, 0, 0, 0))
+    ), mv([-1, 0.25, 0], 0.55));
+  }
+  {
+    // щиток приборов: «козырёк» над ним, тахометр слева, спидометр справа, между ними указатели топлива
+    // и температуры; хромированные кольца, шкалы с делениями, стрелки, контрольные лампы, стекло
+    const CXc = 0.388, CYc = 0.905, CZc = -0.37;
+    const dial = (z, y, r, ticks, ang) => {
+      const g = [cyl(r, 0.004, M.gauge, 'x', CXc, y, z, 36), ring(V(CXc - 0.004, y, z), V(1, 0, 0), r + 0.002, 0.0028, M.chrome)];
+      for (let i = 0; i <= ticks; i++) {
+        const a = -2.36 + 4.72 * i / ticks, big = i % 2 === 0;
+        const t = box(0.002, big ? r * 0.18 : r * 0.1, 0.0022, M.tick, CXc - 0.003, y + Math.cos(a) * r * (big ? 0.82 : 0.86), z + Math.sin(a) * r * (big ? 0.82 : 0.86), 0);
+        t.rotation.x = a; g.push(t);
+      }
+      const n = box(0.002, r * 0.8, 0.003, M.needle, CXc - 0.005, y + Math.cos(ang) * r * 0.38, z + Math.sin(ang) * r * 0.38, 0); n.rotation.x = ang; g.push(n);
+      g.push(cyl(r * 0.14, 0.006, M.black, 'x', CXc - 0.006, y, z, 14));
+      return g;
+    };
+    const visG = new THREE.CylinderGeometry(0.085, 0.085, 0.40, 28, 1, true, PI - 0.9, 1.92); visG.rotateX(PI / 2);
+    const visor = mesh(visG, M.dashD); visor.position.set(0.41, CYc, CZc);
+    part('cluster', grp(
+      visor, ...[-1, 1].map(k => box(0.085, 0.09, 0.012, M.dash, 0.365, CYc + 0.035, CZc + k * 0.194, 0.004)),
+      box(0.012, 0.13, 0.37, M.black, 0.394, CYc, CZc, 0.006),
+      ...dial(CZc - 0.085, CYc, 0.052, 16, -1.2), ...dial(CZc + 0.085, CYc, 0.052, 18, -1.6),
+      ...dial(CZc, CYc + 0.03, 0.022, 4, 0.6), ...dial(CZc, CYc - 0.03, 0.022, 4, -0.2),
+      ...[M.fuseR, M.fuseY, M.fuseG, M.fuseB, M.fuseR, M.fuseY].map((m, i) => box(0.002, 0.007, 0.01, m, CXc - 0.003, CYc - 0.056, CZc - 0.05 + i * 0.02, 0)),
+      box(0.002, 0.125, 0.36, M.glass, 0.352, CYc, CZc, 0)
+    ), mv([-1, 0, 0], 0.25));
+  }
+  // магнитола 2-DIN: дисплей, щель CD, ручка громкости, ряды кнопок
+  part('radio', onFace(0.785, 0,
+    box(0.03, 0.10, 0.18, M.black, -0.004, 0, 0, 0.006),
+    box(0.003, 0.022, 0.08, M.display, -0.0205, 0.018, 0.02, 0),
+    box(0.003, 0.003, 0.11, M.hole, -0.0205, 0.04, 0.0, 0),
+    cyl(0.014, 0.014, M.silver, 'x', -0.025, 0.012, -0.062, 20), cyl(0.011, 0.016, M.black, 'x', -0.026, 0.012, -0.062, 18),
+    ...Array.from({ length: 6 }, (_, i) => box(0.006, 0.012, 0.022, M.plastic, -0.022, -0.027, -0.068 + i * 0.027, 0.002)),
+    ...Array.from({ length: 4 }, (_, i) => box(0.006, 0.01, 0.018, M.plastic, -0.022, 0.0, 0.025 + i * 0.022, 0.002))
   ), mv([-1, 0, 0], 0.25));
-  part('radio', box(0.06, 0.10, 0.18, M.black, 0.405, 0.74, 0, 0.008), mv([-1, 0, 0], 0.25));
-  part('glovebox', grp(box(0.03, 0.15, 0.36, M.dash, 0.385, 0.70, 0.38, 0.01), box(0.15, 0.13, 0.34, M.plastic, 0.47, 0.70, 0.38, 0.01)), mv([-1, -0.35, 0], 0.28));
+  // блок управления отопителем: три крутилки (температура, обдув, направление), кнопки A/C и рециркуляции
+  part('hvac-panel', onFace(0.665, 0,
+    box(0.014, 0.08, 0.23, M.black, -0.012, 0, 0, 0.005),
+    ...[-0.075, 0, 0.075].flatMap((z, i) => [cyl(0.024, 0.008, M.silver, 'x', -0.022, 0.0, z, 24), cyl(0.02, 0.02, M.plastic, 'x', -0.03, 0.0, z, 24),
+      box(0.004, 0.014, 0.003, i === 0 ? M.fuseR : M.label, -0.041, 0.01, z, 0)]),
+    box(0.006, 0.012, 0.026, M.plastic, -0.022, -0.034, -0.038, 0.002), box(0.006, 0.012, 0.026, M.plastic, -0.022, -0.034, 0.038, 0.002),
+    box(0.002, 0.004, 0.006, M.fuseG, -0.026, -0.034, -0.03, 0)
+  ), mv([-1, 0, 0], 0.22));
+  // бардачок: крышка заподлицо с панелью, ручка-защёлка, короб; ось внизу — открывается вниз на себя
+  {
+    const gy = 0.60, gz = 0.39, lid = onFace(0.69, gz,
+      box(0.02, 0.175, 0.37, M.dash, 0.0, 0, 0, 0.008),
+      box(0.006, 0.02, 0.075, M.plastic, -0.012, 0.06, 0, 0.003), box(0.004, 0.012, 0.06, M.silver, -0.016, 0.06, 0, 0.002),
+      box(0.17, 0.008, 0.34, M.plastic, 0.09, -0.083, 0, 0.003),
+      box(0.17, 0.12, 0.008, M.plastic, 0.09, -0.025, -0.166, 0.003), box(0.17, 0.12, 0.008, M.plastic, 0.09, -0.025, 0.166, 0.003),
+      box(0.07, 0.008, 0.10, M.label, 0.06, -0.075, -0.05, 0.002));                                 // книжка по эксплуатации
+    hinged('glovebox', [lid], [DASH_F(gy), gy, gz], [0, 0, 1], 0.75);
+  }
   part('blower', grp(box(0.16, 0.20, 0.24, M.black, 0.66, 0.62, 0.40, 0.02), cyl(0.07, 0.08, M.dark, 'y', 0.64, 0.48, 0.40, 24)), mv([-0.6, -1, 0], 0.3));
   part('cabin-filter', box(0.15, 0.025, 0.22, M.filter, 0.65, 0.69, 0.40, 0.004), mv([-1, 0, 0], 0.4));
   part('heater', grp(
     box(0.20, 0.26, 0.38, M.black, 0.62, 0.62, 0.02, 0.02),
     box(0.04, 0.18, 0.22, M.copper, 0.62, 0.60, 0.02, 0.004)
   ), mv([-1, -0.2, 0], 0.4));
-  part('pedals', grp(
-    ...[-0.50, -0.38, -0.25].map((z, i) => grp(
-      cylBetween([0.66, 0.70, z], [0.56, 0.40, z], 0.008, M.steel),
-      box(0.02, 0.07, i === 2 ? 0.05 : 0.07, M.rubber, 0.55, 0.38, z, 0.006)
-    )),
-    box(0.10, 0.06, 0.30, M.dark, 0.67, 0.71, -0.38, 0.008)
-  ), mv([-1, 0, 0], 0.25));
-  part('console', box(0.62, 0.16, 0.24, M.dash, 0.08, 0.40, 0, 0.03), mv([0, 1, 0], 0.32));
+  {
+    // педали (подвесные): сцепление, тормоз — широкие площадки с рифлёными накладками; газ — узкая длинная;
+    // слева — площадка отдыха для ноги
+    const P_A = -0.36;                                              // наклон площадок к водителю
+    const pad = (z, w, h, ribs) => {
+      const g = grp(box(0.016, h, w, M.dark, 0, 0, 0, 0.006),
+        ...Array.from({ length: ribs }, (_, i) => box(0.006, 0.004, w - 0.01, M.rubber, -0.009, -h / 2 + (i + 0.5) * h / ribs, 0, 0.001)));
+      g.position.set(0.55, 0.38, z); g.rotation.z = P_A; return g;
+    };
+    part('pedals', grp(
+      ...[[-0.50, 0.072, 0.07], [-0.38, 0.072, 0.07]].map(([z, w, h]) => grp(cylBetween([0.66, 0.70, z], [0.562, 0.41, z], 0.008, M.steel), pad(z, w, h, 6))),
+      cylBetween([0.66, 0.70, -0.25], [0.575, 0.46, -0.25], 0.007, M.steel), (() => { const g = pad(-0.25, 0.048, 0.11, 9); g.position.set(0.56, 0.40, -0.25); return g; })(),
+      box(0.10, 0.06, 0.30, M.dark, 0.67, 0.71, -0.38, 0.008),
+      (() => { const fr = box(0.012, 0.14, 0.07, M.dark, 0.58, 0.32, -0.62, 0.004); fr.rotation.z = -0.7; return fr; })()
+    ), mv([-1, 0, 0], 0.25));
+  }
+  // центральная консоль на тоннеле: передняя часть до панели (ниша, подстаканники), площадка под рычаг КПП,
+  // прорезь ручника, подлокотник-ящик между сиденьями
+  part('console', grp(
+    box(0.21, 0.20, 0.25, M.dash, 0.355, 0.465, 0, 0.03),
+    box(0.06, 0.04, 0.16, M.hole, 0.27, 0.53, 0, 0.006),
+    box(0.19, 0.09, 0.23, M.dash, 0.165, 0.415, 0, 0.025),
+    box(0.39, 0.075, 0.21, M.dash, -0.125, 0.405, 0, 0.025),
+    ...[-0.045, 0.045].map(z => ring(V(0.04, 0.444, z), V(0, 1, 0), 0.034, 0.004, M.black)),
+    ...[-0.045, 0.045].map(z => cyl(0.033, 0.004, M.hole, 'y', 0.04, 0.442, z, 20)),
+    box(0.16, 0.004, 0.024, M.hole, -0.17, 0.443, 0, 0),
+    box(0.22, 0.17, 0.2, M.dash, -0.42, 0.455, 0, 0.03),
+    box(0.23, 0.035, 0.21, M.fabric, -0.42, 0.555, 0, 0.015),
+    box(0.22, 0.003, 0.2, M.seam, -0.42, 0.539, 0, 0)
+  ), mv([0, 1, 0], 0.32));
+  // переднее кресло: салазки, каркас, подушка с боковыми валиками и тканевой вставкой с поперечной строчкой,
+  // спинка с боковой поддержкой (наклон назад), подголовник на двух штангах, рычаг наклона снаружи,
+  // замок ремня изнутри
+  const frontSeat = (s) => {
+    const g = new THREE.Group(), out = s * 0.215, inn = -s * 0.215;
+    g.add(...[-0.16, 0.16].map(z => box(0.48, 0.02, 0.03, M.steel, 0.0, 0.262, z, 0.004)));
+    g.add(box(0.42, 0.06, 0.38, M.dark, 0.0, 0.30, 0, 0.01));
+    const cush = grp(
+      box(0.50, 0.09, 0.40, M.fabric, 0, 0, 0, 0.035),
+      box(0.40, 0.012, 0.24, M.cardHi, 0.01, 0.042, 0, 0.004),
+      ...[-0.12, -0.04, 0.04, 0.12].map(x => box(0.004, 0.004, 0.24, M.seam, 0.01 + x, 0.049, 0, 0)),
+      ...[-1, 1].map(k => box(0.46, 0.07, 0.075, M.fabric, 0.0, 0.035, k * 0.17, 0.03)),
+      ...[-1, 1].map(k => box(0.42, 0.004, 0.004, M.seam, 0.0, 0.049, k * 0.125, 0)));
+    cush.position.set(0.02, 0.385, 0); cush.rotation.z = 0.06; g.add(cush);
+    const back = grp(
+      box(0.10, 0.62, 0.44, M.fabric, -0.05, 0.31, 0, 0.04),
+      box(0.012, 0.46, 0.24, M.cardHi, 0.003, 0.30, 0, 0.004),
+      ...[0.15, 0.25, 0.35, 0.45].map(y => box(0.004, 0.004, 0.24, M.seam, 0.01, y, 0, 0)),
+      ...[-1, 1].map(k => box(0.12, 0.50, 0.075, M.fabric, -0.02, 0.27, k * 0.185, 0.03)),
+      ...[-1, 1].map(k => cyl(0.0055, 0.09, M.silver, 'y', -0.06, 0.66, k * 0.06, 10)),
+      box(0.09, 0.16, 0.25, M.fabric, -0.065, 0.76, 0, 0.04),
+      box(0.004, 0.12, 0.17, M.cardHi, -0.018, 0.76, 0, 0.002));
+    back.position.set(-0.20, 0.42, 0); back.rotation.z = 0.24; g.add(back);
+    g.add(box(0.10, 0.02, 0.014, M.black, -0.14, 0.40, out, 0.006));                                       // рычаг наклона спинки
+    g.add(cylBetween([0.245, 0.285, -0.09], [0.245, 0.285, 0.09], 0.006, M.black, 8));                      // скоба салазок
+    g.add(box(0.02, 0.09, 0.016, M.black, -0.17, 0.42, inn, 0.004), box(0.026, 0.05, 0.022, M.black, -0.17, 0.48, inn, 0.006),
+      box(0.008, 0.014, 0.012, M.red, -0.17, 0.506, inn, 0.002));                                         // замок ремня
+    g.position.set(0, 0, s * 0.37);
+    return g;
+  };
   for (const s of [-1, 1]) {
     const sd = s < 0 ? 'l' : 'r';
-    const back = box(0.10, 0.60, 0.48, M.fabric, -0.26, 0.78, s * 0.37, 0.04); back.rotation.z = 0.25;
-    part('seat-f' + sd, grp(
-      box(0.40, 0.08, 0.40, M.dark, 0.0, 0.29, s * 0.37, 0.01),
-      box(0.50, 0.12, 0.50, M.fabric, 0.02, 0.40, s * 0.37, 0.04),
-      back,
-      box(0.08, 0.14, 0.26, M.fabric, -0.355, 1.15, s * 0.37, 0.03)
-    ), mv([0, 0.25, s], 1.0));
-    part('trim-f' + sd, grp(
-      patchMesh(M.dash, patch(-0.30, 0.75, ...(s < 0 ? [-0.82, -0.50] : [0.50, 0.82]), { inset: 0.075, noArch: true })),
-      box(0.30, 0.04, 0.06, M.fabric, 0.15, 0.65, s * 0.74, 0.01)
-    ), mv([0, 0.15, -s], 0.25));
-    part('winreg-f' + sd, grp(
+    part('seat-f' + sd, frontSeat(s), mv([0, 0.25, s], 1.0));
+    // стеклоподъёмник внутри двери — тоже на петле двери
+    hinged('winreg-f' + sd, [grp(
       box(0.02, 0.40, 0.01, M.steel, 0.05, 0.74, s * 0.80, 0.003),
       box(0.02, 0.40, 0.01, M.steel, 0.42, 0.74, s * 0.80, 0.003),
       box(0.40, 0.025, 0.012, M.steel, 0.235, 0.88, s * 0.80, 0.003),
-      cyl(0.04, 0.05, M.dark, 'z', 0.24, 0.60, s * 0.79, 16)
-    ), mv([0, 0.2, -s], 0.3));
+      cyl(0.04, 0.05, M.dark, 'z', 0.24, 0.60, s * 0.80, 16)
+    )], [0.78, 0.7, s * 0.84], [0, 1, 0], s * 1.05);
   }
-  part('seat-r-cushion', box(0.48, 0.13, 1.20, M.fabric, -0.78, 0.53, 0, 0.04), mv([0, 1, 0], 0.4));
   {
-    const rb = box(0.10, 0.58, 1.24, M.fabric, -1.10, 0.86, 0, 0.04); rb.rotation.z = 0.3;
+    // заднее сиденье: подушка с двумя местами по краям и средним (вставки, канты), замки ремней между ними;
+    // спинка с теми же вставками и двумя подголовниками
+    const c = grp(box(0.48, 0.13, 1.22, M.fabric, 0, 0, 0, 0.045),
+      ...[-0.36, 0.36].map(z => box(0.38, 0.012, 0.32, M.cardHi, 0.01, 0.061, z, 0.004)),
+      box(0.38, 0.012, 0.18, M.cardHi, 0.01, 0.061, 0, 0.004),
+      ...[-0.17, 0.17, -0.55, 0.55].map(z => box(0.40, 0.006, 0.006, M.seam, 0.0, 0.066, z, 0)),
+      ...[-0.13, 0.13, -0.19, 0.19].map(z => box(0.026, 0.045, 0.02, M.black, -0.21, 0.08, z, 0.006)));
+    c.position.set(-0.78, 0.53, 0); c.rotation.z = 0.04;
+    part('seat-r-cushion', c, mv([0, 1, 0], 0.4));
+    const rb = grp(box(0.10, 0.58, 1.24, M.fabric, 0, 0, 0, 0.04),
+      ...[-0.36, 0.36].map(z => box(0.012, 0.42, 0.32, M.cardHi, 0.05, -0.02, z, 0.004)),
+      box(0.012, 0.42, 0.18, M.cardHi, 0.05, -0.02, 0, 0.004),
+      ...[-0.17, 0.17, -0.55, 0.55].map(z => box(0.006, 0.44, 0.006, M.seam, 0.056, -0.02, z, 0)),
+      ...[-0.36, 0.36].flatMap(z => [...[-0.05, 0.05].map(dz => cyl(0.005, 0.07, M.silver, 'y', -0.01, 0.32, z + dz, 8)),
+        box(0.08, 0.12, 0.24, M.fabric, -0.01, 0.40, z, 0.035)]));
+    rb.position.set(-1.10, 0.86, 0); rb.rotation.z = 0.3;
     part('seat-r-back', rb, mv([0.3, 1, 0], 0.4));
   }
-  part('wipers', grp(
-    cylBetween([0.86, 0.975, -0.42], [0.58, 1.13, -0.66], 0.008, M.trim),
-    cylBetween([0.86, 0.975, 0.02], [0.58, 1.13, -0.20], 0.008, M.trim),
-    cylBetween([0.62, 1.11, -0.78], [0.54, 1.155, -0.54], 0.006, M.trim),
-    cylBetween([0.62, 1.11, -0.32], [0.54, 1.155, -0.08], 0.006, M.trim),
-    cylBetween([0.86, 0.94, -0.42], [0.86, 0.94, 0.02], 0.006, M.steel)
-  ), mv([0.4, 1, 0], 0.3));
+  // ковролин пола поверх металла: под ногами, на тоннеле, на подъёме к щиту и на ступеньке перед задним
+  // сиденьем; резиновые коврики
+  part('carpet', grp(
+    ...[-1, 1].map(s => box(1.08, 0.012, 0.58, M.carpet, 0.06, 0.252, s * 0.43, 0.004)),
+    box(1.14, 0.145, 0.31, M.carpet, 0.15, 0.31, 0, 0.03),
+    (() => { const b = box(0.30, 0.012, 1.42, M.carpet, 0.68, 0.375, 0, 0.004); b.rotation.z = 1.0; return b; })(),
+    box(0.012, 0.21, 1.44, M.carpet, -0.483, 0.345, 0, 0.003),
+    ...[-1, 1].flatMap(s => [box(0.36, 0.008, 0.38, M.mat, 0.40, 0.262, s * 0.40, 0.006), box(0.22, 0.008, 0.40, M.mat, -0.35, 0.262, s * 0.40, 0.006)])
+  ), mv([0, 1, 0], 0.3));
+  {
+    // высота кузова сверху на расстоянии a от оси — для потолка и козырьков
+    const roofY = (x, a) => { let lo = 0, hi = 0.3; for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (prof(x, m)[0] < a) lo = m; else hi = m; } return prof(x, lo)[1]; };
+    // потолок: обивка-«пирог» под крышей, плафон с рассеивателем, ручки над дверями пассажиров
+    const handle = (x, s) => { const y = roofY(x, 0.6) - 0.05, z = s * 0.63;
+      return tube([[x - 0.09, y + 0.03, z + s * 0.01], [x - 0.07, y - 0.01, z - s * 0.01], [x + 0.07, y - 0.01, z - s * 0.01], [x + 0.09, y + 0.03, z + s * 0.01]], 0.009, M.dash, false, 16, 8); };
+    part('headliner', grp(mesh(inwardGeo(patch(-1.30, -0.01, nRT, RT, { ds: 0.01 }), 0.024), M.headliner),
+      box(0.11, 0.016, 0.17, M.dash, -0.06, roofY(-0.06, 0) - 0.03, 0, 0.005), box(0.085, 0.006, 0.13, M.tick, -0.06, roofY(-0.06, 0) - 0.039, 0, 0.002),
+      handle(0.15, 1), handle(-0.85, 1), handle(-0.85, -1)
+    ), mv([0, 1, 0], 0.3), { body: true });
+    // козырьки: прижаты к потолку, на оси с кронштейном у стойки и клипсой посередине; у пассажира — зеркало
+    const vy = Math.min(roofY(-0.07, 0.18), roofY(-0.07, 0.54)) - 0.024 - 0.012;
+    part('sun-visors', grp(...[-1, 1].flatMap(s => [
+      box(0.17, 0.016, 0.36, M.headliner, -0.07, vy, s * 0.36, 0.007),
+      cylBetween([0.012, vy + 0.004, s * 0.17], [0.012, vy + 0.004, s * 0.55], 0.005, M.headliner, 8),
+      box(0.025, 0.02, 0.03, M.dash, 0.012, vy + 0.008, s * 0.56, 0.004),
+      box(0.02, 0.012, 0.025, M.dash, 0.0, vy + 0.006, s * 0.17, 0.003)])
+    ), mv([0, -1, 0], 0.15));
+  }
+  {
+    // ремни безопасности: передние — от верхней петли на средней стойке вниз к катушке у пола, с пряжкой-«язычком»;
+    // задние — от полки по спинке заднего сиденья
+    const front = [-1, 1].flatMap(s => { const z = s * 0.728; return [
+      box(0.045, 0.74, 0.003, M.belt, -0.335, 0.79, z, 0),
+      box(0.055, 0.035, 0.014, M.black, -0.335, 1.18, z, 0.006), cyl(0.008, 0.016, M.silver, 'z', -0.335, 1.18, z - s * 0.008, 10),
+      box(0.032, 0.05, 0.006, M.silver, -0.335, 0.56, z - s * 0.004, 0.002),
+      box(0.08, 0.12, 0.05, M.dash, -0.335, 0.36, s * 0.715, 0.012)]; });
+    const rear = grp(...[-1, 1].flatMap(s => [box(0.003, 0.56, 0.045, M.belt, 0.054, 0.0, s * 0.48, 0),
+      box(0.03, 0.02, 0.06, M.black, 0.0, 0.30, s * 0.48, 0.006), box(0.006, 0.05, 0.032, M.silver, 0.058, -0.2, s * 0.48, 0.002)]));
+    rear.position.set(-1.10, 0.86, 0); rear.rotation.z = 0.3;
+    part('seat-belts', grp(...front, rear), mv([0, 0.3, 0], 0.2));
+  }
+  {
+    // стеклоочистители (левый руль): в покое лежат внизу лобового стекла концами вправо, к пассажиру.
+    // Водительская щётка 600 мм, пассажирская 400 мм — каркасные: резинка, металлическая основа,
+    // коромысло с двумя малыми коромыслами; поводок — широкая «голова» на оси и тонкая тяга с крюком
+    const glassAt = (x, zz) => {
+      let bt = 0, bd = 1e9;
+      for (let j = 0; j <= 240; j++) { const t = 0.26 * j / 240, d = Math.abs(prof(x, t)[0] - Math.abs(zz)); if (d < bd) { bd = d; bt = t; } }
+      const sd = zz < 0 ? -1 : 1, p = surfPt(x, bt, sd);
+      const n = surfPt(x + 0.01, bt, sd).sub(p).cross(surfPt(x, Math.min(0.26, bt + 0.005), sd).sub(p)).normalize();
+      if (n.y < 0) n.negate();
+      return [p, n];
+    };
+    const at = (x, z, h) => { const [p, n] = glassAt(x, z); return p.addScaledVector(n, h); };
+    const seg = (a, b, r, m) => cylBetween(a.toArray(), b.toArray(), r, m, 10);
+    const wiper = (pivotZ, armLen, bladeLen, xl) => {
+      const g = new THREE.Group(), tipZ = pivotZ + armLen, z0 = tipZ - bladeLen / 2, z1 = tipZ + bladeLen / 2;
+      const [pv, pn] = glassAt(0.868, pivotZ);
+      // ось с гайкой под колпачком
+      const cap = cylBetween(pv.toArray(), pv.clone().addScaledVector(pn, 0.026).toArray(), 0.017, M.black, 20);
+      const h0 = pv.clone().addScaledVector(pn, 0.026), h1 = at(0.84, pivotZ + 0.09, 0.042);
+      const tip = at(xl - 0.012, tipZ, 0.03), hook = at(xl, tipZ, 0.022);
+      g.add(cap, seg(h0, h1, 0.011, M.black), seg(h1, tip, 0.0055, M.black), seg(tip, hook, 0.005, M.black));
+      // щётка: резинка и основа идут по изгибу стекла
+      const line = (h, n = 10) => Array.from({ length: n + 1 }, (_, i) => at(xl, z0 + (z1 - z0) * i / n, h));
+      g.add(tube(line(0.004).map(v => v.toArray()), 0.0035, M.rubber, false, 40, 6));
+      g.add(tube(line(0.0085).map(v => v.toArray()), 0.0028, M.black, false, 40, 6));
+      // коромысла: главное от середины к двум малым, малые — к основе (по 2 лапки)
+      const c = at(xl, tipZ, 0.022), q = bladeLen / 4;
+      for (const k of [-1, 1]) {
+        const y = at(xl, tipZ + k * q, 0.014);
+        g.add(seg(c, y, 0.004, M.black));
+        for (const e of [-1, 1]) g.add(seg(y, at(xl, tipZ + k * q + e * q / 2, 0.009), 0.0032, M.black));
+      }
+      g.add(sphere(0.007, M.black, c.x, c.y, c.z));
+      return g;
+    };
+    part('wipers', grp(wiper(-0.36, 0.46, 0.56, 0.735), wiper(0.16, 0.36, 0.38, 0.772)), mv([0.4, 1, 0], 0.3));
+  }
   part('wiper-motor', grp(box(0.08, 0.08, 0.10, M.dark, 0.86, 0.90, -0.20, 0.01), cyl(0.03, 0.06, M.steel, 'z', 0.86, 0.90, -0.28, 16)), mv([0.5, 0.6, 0], 0.25));
   part('washer-pump', grp(cyl(0.016, 0.05, M.black, 'y', 1.955, 0.40, 0.615, 12), cyl(0.004, 0.25, M.hose, 'y', 1.955, 0.55, 0.60, 6)), mv([0.3, -0.5, 1], 0.22));
   part('ign-lock', grp(cylBetween([0.40, 0.855, -0.33], [0.46, 0.83, -0.33], 0.022, M.dark), cyl(0.012, 0.01, M.chrome, 'x', 0.395, 0.857, -0.33, 14)), mv([-1, 0.2, 0], 0.2));
