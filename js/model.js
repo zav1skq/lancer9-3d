@@ -131,9 +131,12 @@ window.L9Model = function (lib) {
   const mv = (dir, dist) => ({ type: 'move', dir, dist });
 
   /* ---------------- поверхность кузова (лофт сечений) ---------------- */
-  const KX = [2.24, 2.10, 1.80, 1.30, 0.80, 0.40, 0.00, -0.60, -1.15, -1.45, -1.70, -2.00, -2.26];
-  const KYt = [0.80, 0.87, 0.935, 0.985, 1.00, 1.22, 1.43, 1.445, 1.42, 1.24, 1.06, 1.05, 1.00];
-  const KYs = [0.74, 0.80, 0.86, 0.90, 0.92, 0.93, 0.94, 0.95, 0.96, 0.98, 1.00, 1.00, 0.96];
+  // сечения сверены с фото через откалиброванную камеру: крыша держит высоту до x≈−1.32,
+  // заднее стекло ложится до x≈−1.77 на высоте 1.10, крышка багажника к корме чуть опускается
+  const KX = [2.24, 2.10, 1.80, 1.30, 0.80, 0.40, 0.00, -0.60, -1.32, -1.56, -1.77, -2.02, -2.26];
+  const KYt = [0.80, 0.87, 0.935, 0.985, 1.00, 1.22, 1.43, 1.445, 1.405, 1.26, 1.13, 1.075, 1.00];
+  // линия низа окон по фото поднимается к корме («клин»): у задней двери ~1.0 м
+  const KYs = [0.74, 0.80, 0.86, 0.90, 0.92, 0.93, 0.945, 0.975, 1.01, 1.015, 1.02, 1.01, 0.96];
   const KZb = [0.30, 0.26, 0.23, 0.21, 0.20, 0.19, 0.19, 0.19, 0.20, 0.22, 0.26, 0.30, 0.36];
   const KW = [0.80, 0.835, 0.851, 0.856, 0.8575, 0.8575, 0.8575, 0.8575, 0.856, 0.853, 0.845, 0.83, 0.79];
   const KWg = [0.66, 0.70, 0.72, 0.73, 0.74, 0.70, 0.645, 0.635, 0.645, 0.69, 0.74, 0.74, 0.70];
@@ -181,22 +184,82 @@ window.L9Model = function (lib) {
       let e = Math.min(1, Math.max(0, (w - Math.abs(z)) / 0.06 + 0.5)); e = e * e * (3 - 2 * e);
       y += 0.012 * e * Math.min(1, (x - 0.95) / 0.15);
     }
+    // боковина Lancer IX по фото:
+    if (t > 0.45 && t < 0.92) {
+      // плечевая линия — острое ребро через ручки дверей, от хвоста фары к носу заднего фонаря (к корме чуть выше)
+      const yc = 0.866 - 0.014 * (x / 2.2);
+      const fx = sstep((2.02 - x) / 0.22) * sstep((x + 2.18) / 0.2);
+      const dy = y - yc;
+      z -= 0.085 * (Math.sqrt(dy * dy + 0.004 * 0.004) - 0.004) * Math.exp(-((dy / 0.11) ** 2)) * fx;
+      // подрезка над порогом между арками: низ дверей утоплен на 9 мм
+      const fl = sstep((x + 0.97) / 0.14) * sstep((0.97 - x) / 0.14);
+      z -= 0.009 * sstep((0.455 - y) / 0.022) * fl;
+      // буртик по кромке колёсных арок
+      for (const ax of ARCH) {
+        const r = Math.hypot(x - ax, y - ARCH_Y);
+        if (r > ARCH_R - 0.01 && r < ARCH_R + 0.09) z += 0.007 * Math.exp(-(((r - ARCH_R - 0.014) / 0.022) ** 2));
+      }
+    }
     const ymid = Zb + (Yt - Zb) * 0.45;
-    const Lt = front ? 0.07 : 0.09, Lb = front ? 0.12 : 0.13;
+    // корма: кромка крышки багажника острее (как на фото), низ бампера круглый
+    // нос: низ торца скруглён меньше (бампер почти вертикальный, без «подушки» на углах)
+    const Lt = front ? 0.07 : 0.05, Lb = front ? 0.06 : 0.13;
     if (y > ymid && d < Lt) { const k = sq(1 - (1 - d / Lt) ** 2); y = ymid + (y - ymid) * k; }
     if (y <= ymid && d < Lb) { const k = sq(1 - (1 - d / Lb) ** 2); y = ymid + (y - ymid) * k; }
-    return [z, y];
+    // сдвиг вдоль машины: на корме всё выше линии бампера (крышка, фонари) утоплено на 3 см — бампер выступает объёмом
+    let dx = 0;
+    if (!front) dx = 0.032 * sstep((y - (BUMP_R - 0.02)) / 0.04) * (1 - sstep(d / 0.30));
+    // на носу наоборот: фары, решётка и кромка капота выше линии бампера (BUMP_F) стоят на 2 см глубже — бампер выступает
+    // к углам носа утопление сходит на нет: на скруглении угла ряды точек идут очень плотно, и ступенька
+    // поперёк них сминала поверхность под фарой (складка на углу бампера)
+    else dx = -0.02 * sstep((y - (BUMP_F - 0.015)) / 0.03) * (1 - sstep(d / 0.25)) * (1 - sstep((z - 0.42) / 0.26));
+    return [z, y, dx];
   }
+  // выборка по длине: в середине шаг 3 см, у торцов — равномерно по дуге скругления (угол θ),
+  // тогда вся высота лицевой панели носа/кормы получает достаточно точек
+  const sstep = v => { v = Math.min(1, Math.max(0, v)); return v * v * (3 - 2 * v); };
+  // линия «крышка багажника / задний бампер» по фото (калиброванная камера): сразу под фонарями
+  const BUMP_R = 0.725;
+  const BUMP_F = 0.645;   // линия «фары и решётка / передний бампер»
+  // каждое скругление (верх/низ торца, угол в плане) — свой радиус L: точки d = L(1 − cos φ) с равным шагом по φ
+  const arcD = (L, n) => Array.from({ length: n + 1 }, (_, i) => L * (1 - Math.cos(i / n * Math.PI / 2)));
+  const uniq = a => a.sort((p, q) => p - q).filter((v, i, s) => i === 0 || v - s[i - 1] > 2e-5);
+  // корма: верх торца L=0.05, низ L=0.13; плюс ровный ряд точно на линии бампера (шов получается прямым)
+  const dSeamAt = yS => { const ym = 0.36 + (1.0 - 0.36) * 0.45, k = (yS - ym) / (1.0 - ym); return 0.05 * (1 - Math.sqrt(1 - k * k)); };
+  const dSeam = dSeamAt(BUMP_R);
+  const END_R = uniq([...arcD(0.05, 40), ...arcD(0.13, 40), dSeam - 0.0001, dSeam, dSeam + 0.0001]);
+  const dSeamF = 0.07 * (1 - Math.sqrt(1 - ((BUMP_F - 0.525) / (0.80 - 0.525)) ** 2));
+  const END_F = uniq([...arcD(0.07, 40), ...arcD(0.06, 40), ...arcD(0.12, 30), dSeamF - 0.0001, dSeamF, dSeamF + 0.0001]);
+  const GX = (() => {
+    const a = END_R.map(d => XR + d);
+    for (let x = XR + 0.16; x < XF - 0.145; x += 0.03) a.push(x);
+    END_F.slice().reverse().forEach(d => a.push(XF - d));
+    return a;
+  })();
   function sampleX(x0, x1) {
-    const xs = []; let x = x0;
-    while (x < x1 - 1e-6) { xs.push(x); const d = Math.min(XF - x, x - XR); x += d < 0.13 ? 0.007 : 0.03; }
+    const xs = [x0];
+    for (const g of GX) if (g > x0 + 1e-5 && g < x1 - 1e-5) xs.push(g);
     xs.push(x1); return xs;
   }
   const ARCH = [1.30, -1.30], ARCH_R = 0.37, ARCH_Y = 0.31;
+  // границы остекления по фото: боковые стёкла поднимаются почти до кромки крыши (верх ~1.36 м),
+  // над ними — тонкая чёрная рамка; у основания лобового стекла (x > 0.6) границы прежние — там стык с крылом
+  const cabin = x => 1 - sstep((x - 0.1) / 0.5);
+  const RT = x => 0.24 - 0.018 * cabin(x);     // край крыши / лобового стекла
+  const GT = x => 0.29 - 0.058 * cabin(x);     // верх бокового стекла
+  // задняя кромка окна задней двери — дугой вдоль стойки C (верх вперёд), ниже пояса — кромка двери к арке
+  const xR = y => -1.37 + 0.205 * Math.pow(Math.min(1, Math.max(0, (y - 1.0) / 0.34)), 2.2);
+  const xD = y => -1.37 + (1.01 - y) * 0.45;
   // s ∈ [-1..2): 0 — центр крыши, ±1 — центр днища; s>0 — правая сторона, s<0 (или 1..2) — левая
   // s0/s1 могут быть функциями от x — для деталей с косыми краями (фары, решётка)
   function patch(x0, x1, s0, s1, opt = {}) {
-    const xs = sampleX(x0, x1);
+    // opt.dx — свой мелкий шаг вдоль машины (для накладок с вырезом по маске: ровный край)
+    const xs = opt.dx ? sampleX(x0, x1).reduce((a, x, i, arr) => {
+      if (i === 0) return [x];
+      const p = arr[i - 1], n = Math.max(1, Math.ceil((x - p) / opt.dx));
+      for (let k = 1; k <= n; k++) a.push(p + (x - p) * k / n);
+      return a;
+    }, []) : sampleX(x0, x1);
     const S0 = typeof s0 === 'function' ? s0 : () => s0, S1 = typeof s1 === 'function' ? s1 : () => s1;
     let span = 0; for (const x of xs) span = Math.max(span, Math.abs(S1(x) - S0(x)));
     const ns = Math.max(2, Math.ceil(span / (opt.ds || 0.012)));
@@ -208,7 +271,8 @@ window.L9Model = function (lib) {
         let sn = ((s % 2) + 2) % 2; let t, side;
         if (sn <= 1) { t = sn; side = 1; } else { t = 2 - sn; side = -1; }
         let x = xs[i];
-        let [z, y] = prof(x, t);
+        let [z, y, ddx] = prof(x, t);
+        x += ddx;
         if (opt.inset) z -= opt.inset;
         z *= side;
         let inArch = false;
@@ -230,14 +294,53 @@ window.L9Model = function (lib) {
       const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
       return Math.sqrt(cx * cx + cy * cy + cz * cz);
     };
+    // opt.mask(x, y, z) — вырезать кусок поверхности по контуру в мировых координатах (фонари, накладки)
+    // opt.maskAny — брать треугольник, если в маску попала хоть одна вершина (вторая сторона шва — без дыр)
+    const ok = (k) => !opt.mask || opt.mask(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]);
+    // opt.snap — гладкий край: берём треугольники, задетые контуром, а вершины снаружи
+    // подтягиваем к самой линии контура (бисекция по ребру к вершине внутри)
+    const inside = opt.mask ? Array.from({ length: pos.length / 3 }, (_, k) => ok(k)) : null;
+    const partner = new Map();
+    const tri = (p, q, r) => {
+      if (!opt.mask) return true;
+      const ip = inside[p], iq = inside[q], ir = inside[r];
+      if (opt.snap) {
+        if (!(ip || iq || ir)) return false;
+        const inn = ip ? p : iq ? q : r;
+        for (const v of [p, q, r]) if (!inside[v] && !partner.has(v)) partner.set(v, inn);
+        return true;
+      }
+      return opt.maskAny ? (ip || iq || ir) : (ip && iq && ir);
+    };
     for (let i = 0; i < xs.length - 1; i++) {
       for (let j = 0; j < ns; j++) {
         const a = i * (ns + 1) + j, b = a + ns + 1, c = b + 1, d = a + 1;
-        if (!(cut[a] && cut[b] && cut[d]) && area(a, b, d) > 1e-7) idx.push(a, b, d);
-        if (!(cut[b] && cut[c] && cut[d]) && area(b, c, d) > 1e-7) idx.push(b, c, d);
+        if (!(cut[a] && cut[b] && cut[d]) && area(a, b, d) > 1e-7 && tri(a, b, d)) idx.push(a, b, d);
+        if (!(cut[b] && cut[c] && cut[d]) && area(b, c, d) > 1e-7 && tri(b, c, d)) idx.push(b, c, d);
       }
     }
     const g = new THREE.BufferGeometry();
+    if (opt.snap) {
+      for (const [v, inn] of partner) {
+        let ax = pos[inn * 3], ay = pos[inn * 3 + 1], az = pos[inn * 3 + 2];
+        let bx = pos[v * 3], by = pos[v * 3 + 1], bz2 = pos[v * 3 + 2];
+        for (let it = 0; it < 10; it++) {
+          const mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz2) / 2;
+          if (opt.mask(mx, my, mz)) { ax = mx; ay = my; az = mz; } else { bx = mx; by = my; bz2 = mz; }
+        }
+        pos[v * 3] = ax; pos[v * 3 + 1] = ay; pos[v * 3 + 2] = az;
+      }
+    }
+    if (opt.mask) {
+      // после выреза по маске оставляем только используемые вершины — иначе модель пухнет
+      const map = new Map(), np = [];
+      for (let k = 0; k < idx.length; k++) {
+        const v = idx[k];
+        if (!map.has(v)) { map.set(v, np.length / 3); np.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); }
+        idx[k] = map.get(v);
+      }
+      pos.length = 0; pos.push(...np);
+    }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
@@ -246,7 +349,7 @@ window.L9Model = function (lib) {
   const patchMesh = (m, ...list) => mesh(list.length === 1 ? list[0] : mergeGeometries(list), m);
   const Yt = x => interp(KYt, x);
   // точка на поверхности кузова и внешняя нормаль — чтобы «приклеивать» ручки, молдинги, номера
-  function surfPt(x, t, side) { const [z, y] = prof(x, t); return V(x, y, side * z); }
+  function surfPt(x, t, side) { const [z, y, dx] = prof(x, t); return V(x + dx, y, side * z); }
   function onBody(obj, x, t, side, off = 0.004) {
     const p = surfPt(x, t, side);
     const a = surfPt(x + 0.006, t, side).sub(p), b = surfPt(x, Math.min(1, t + 0.005), side).sub(p);
@@ -257,6 +360,18 @@ window.L9Model = function (lib) {
     obj.position.copy(p).addScaledVector(n, off);
     obj.lookAt(p.clone().add(n.multiplyScalar(10)));
     return obj;
+  }
+  // то же, но точка задаётся в метрах на торце носа: высота ty и расстояние от оси ta (ищем ближайшую точку поверхности)
+  function onNoseAt(obj, ty, ta, side, off = 0.004) {
+    let best = [XF - 0.01, 0.9], bd = 1e9;
+    for (let i = 0; i <= 48; i++) {
+      const x = XF - 0.14 + 0.14 * i / 48;
+      for (let j = 0; j <= 60; j++) {
+        const t = 0.40 + 0.60 * j / 60, [z, y] = prof(x, t), e = (y - ty) ** 2 + (z - ta) ** 2 - x * 1e-4;
+        if (e < bd) { bd = e; best = [x, t]; }
+      }
+    }
+    return onBody(obj, best[0], best[1], side, off);
   }
   // копия поверхности, утопленная внутрь кузова на off — корпус фары за стеклом
   function inwardGeo(g, off) {
@@ -279,10 +394,52 @@ window.L9Model = function (lib) {
     }
     h.computeVertexNormals(); return h;
   }
+  // боковая стенка между двумя копиями одной поверхности (стекло фары и корпус за ним): по краевым рёбрам —
+  // чтобы через щель между ними не просвечивал моторный отсек. skip(x, y, z) — пропустить ребро (внутренний стык)
+  function skirtGeo(a, b, skip) {
+    const ia = a.index.array, pa = a.attributes.position, pb = b.attributes.position;
+    const cnt = new Map(), edges = [];
+    for (let k = 0; k < ia.length; k += 3) {
+      for (const [i, j] of [[ia[k], ia[k + 1]], [ia[k + 1], ia[k + 2]], [ia[k + 2], ia[k]]]) {
+        const key = i < j ? i * 1e7 + j : j * 1e7 + i;
+        cnt.set(key, (cnt.get(key) || 0) + 1); edges.push([i, j, key]);
+      }
+    }
+    const pos = [];
+    const A = i => [pa.getX(i), pa.getY(i), pa.getZ(i)], B = i => [pb.getX(i), pb.getY(i), pb.getZ(i)];
+    for (const [i, j, key] of edges) {
+      if (cnt.get(key) !== 1) continue;
+      if (skip && skip((pa.getX(i) + pa.getX(j)) / 2, (pa.getY(i) + pa.getY(j)) / 2, (pa.getZ(i) + pa.getZ(j)) / 2)) continue;
+      pos.push(...A(i), ...A(j), ...B(j), ...A(i), ...B(j), ...B(i));
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals(); return g;
+  }
 
   /* ================= КУЗОВ ================= */
-  // капот доходит до передней кромки, фары и решётка — под ним, на торце носа
-  const XH = 2.17, XB = 2.234;
+  // капот доходит до передней кромки и спускается по скруглению носа до самого верха фар и решётки (как на оригинале)
+  const XH = 2.20, XB = 2.234;
+  // контур фары Lancer IX 2003–05 по синему фото: крупная «капля» — внутренний конец опущен к решётке,
+  // наружу поднимается и острым клином уходит назад по крылу под кромку капота.
+  // В мировых координатах: a — от оси машины, y — высота, x — вдоль. grow — расширение контура
+  function hlBand(x, y, a, grow) {
+    // по фото: у решётки фара ниже (~9 см), к углу растёт до ~15 см — низ опускается к линии бампера,
+    // на крыле низ поднимается и сходится с верхом острым хвостом
+    if (x > XF - 0.075) {                                     // на торце носа
+      const v = (a - 0.36) / 0.36, yt = 0.797 + 0.01 * v + grow;
+      const vb = Math.min(1, Math.max(0, v)), yb = 0.705 - 0.05 * vb * (2 - vb) - grow;
+      if (v >= -grow / 0.36 && v <= 1.1 && y >= yb && y <= yt) return true;
+    }
+    const u = (XF - x) / 0.45;                                // на крыле, назад сужается в точку
+    if (a > 0.6 && u >= -0.02 && u <= 1 + grow * 2) {
+      const yt = 0.81 + 0.03 * u + grow, yb = 0.655 + 0.185 * Math.pow(Math.max(0, u), 1.15) - grow;
+      if (y >= yb && y <= yt) return true;
+    }
+    return false;
+  }
+  // маска «краска везде, кроме фары» — в кузове вырезается отверстие точно по контуру
+  const noHL = (x, y, z) => !hlBand(x, y, Math.abs(z), 0);
   hinged('hood', [patchMesh(M.paint, patch(0.93, XH, -0.24, 0.24, { ds: 0.004 }))], [0.93, Yt(0.93) + 0.02, 0], [0, 0, 1], 1.05, { body: true });
   // нижний край фары по крылу: острый «хвост» у x=1.90, у носа фара спускается ниже линии плеча
   const tl = x => 0.24 + 0.36 * Math.pow(Math.min(1, Math.max(0, (x - 1.90) / (XH - 1.90))), 0.8);
@@ -292,21 +449,18 @@ window.L9Model = function (lib) {
     // решётка Lancer IX 2003–05: две чёрные решётки с горизонтальными планками,
     // между ними — «клюв» в цвет кузова с эмблемой. Решётки лежат прямо на поверхности носа
     // клюв между решётками расширяется книзу — внутренний край решёток косой
-    const GX0 = 2.182, GX1 = 2.229;
-    const tIn = x => 0.014 + 0.032 * (x - GX0) / (GX1 - GX0), tOut = 0.106;
-    const holes = [], slats = [];
-    for (const sd of [1, -1]) {
-      const a = sd > 0 ? tIn : x => -tOut, b = sd > 0 ? tOut : x => -tIn(x);
-      holes.push(inwardGeo(patch(GX0, GX1, a, b, { ds: 0.004 }), -0.0015));
-      for (const x0 of [2.194, 2.206, 2.217]) {
-        const ai = sd > 0 ? x => tIn(x) + 0.005 : -tOut + 0.005, bi = sd > 0 ? tOut - 0.005 : x => -tIn(x) - 0.005;
-        slats.push(inwardGeo(patch(x0, x0 + 0.0025, ai, bi, { ds: 0.004 }), -0.004));
-      }
-    }
+    // контур решёток в метрах (a — от оси, y — высота): внутренний край косой, снаружи упирается в фару
+    const aIn = y => 0.045 + (0.79 - y) * 0.45, aOut = y => 0.34 - (0.79 - y) * 0.35;
+    const gMask = (g) => (x, y, z) => { const a = Math.abs(z); return x > XF - 0.09 && y >= 0.665 - g && y <= 0.79 + g && a >= aIn(y) - g && a <= aOut(y) + g; };
+    const slatMask = (x, y, z) => { const a = Math.abs(z); return x > XF - 0.09 && [0.70, 0.73, 0.76].some(c => Math.abs(y - c) <= 0.004) && a >= aIn(y) + 0.006 && a <= aOut(y) - 0.006; };
+    const over = (mask, off) => inwardGeo(patch(XH - 0.02, XF, -0.15, 0.15, { ds: 0.003, dx: 0.004, noArch: true, snap: true, mask }), -off);
     const badge = onBody(box(0.042, 0.042, 0.01, M.chrome, 0, 0, 0, 0.005), 2.196, 0, 1, 0.004); badge.rotateZ(PI / 4);
     part('grille', grp(
-      patchMesh(M.paint, patch(XH, XB, -0.12, 0.12, { ds: 0.004 })),
-      mesh(mergeGeometries(holes), M.hole), mesh(mergeGeometries(slats), M.slat), badge
+      patchMesh(M.paint, patch(XH, XF, -0.12, 0.12, { ds: 0.004, mask: (x, y, z) => y >= BUMP_F && noHL(x, y, z), snap: true })),
+      mesh(over(gMask(0.008), 0.0012), M.chrome),     // хромированная рамка (как у европейской версии)
+      mesh(over(gMask(0), 0.0018), M.hole),           // чёрный проём
+      mesh(over(slatMask, 0.004), M.slat),            // горизонтальные планки
+      badge
     ), mv([1, 0.2, 0], 0.35), { body: true });
   }
   for (const s of [-1, 1]) {
@@ -316,55 +470,121 @@ window.L9Model = function (lib) {
     const rng = (a, b) => (L ? [neg(b), neg(a)] : [a, b]);
     // крыло с повторителем поворота
     const rep = onBody(box(0.05, 0.018, 0.006, M.amber, 0, 0, 0, 0.004), 0.98, 0.55, s, 0.003);
+    // крыло; под фарой — тоже краска (фара теперь накладка поверх)
     part('fender-' + sideId, grp(
-      patchMesh(M.paint, patch(0.80, 1.90, ...rng(0.24, 0.50)), patch(1.90, 2.04, ...rng(tl, 0.50)), patch(0.80, 1.86, ...rng(0.50, 0.86))),
+      patchMesh(M.paint, patch(0.80, 1.90, ...rng(0.24, 0.50)), patch(1.90, 2.04, ...rng(tl, 0.50), { mask: noHL, snap: true }), patch(0.80, 1.86, ...rng(0.50, 0.86), { ds: 0.005 }),
+        patch(XH, XF, ...rng(0.12, TLF), { mask: (x, y, z) => y >= BUMP_F && noHL(x, y, z), snap: true }),
+        patch(1.90, XH, ...rng(0.24, tl), { ds: 0.006, dx: 0.008, mask: noHL, snap: true })),
       rep
     ), mv([0, 0.15, s], 0.45), { body: true });
-    // фара: стекло на углу носа под кромкой капота, заходит на крыло клином;
-    // за стеклом светлый корпус, две чаши отражателей и поворотник
-    const lensG = mergeGeometries([patch(XH, XB, ...rng(0.12, TLF), { ds: 0.006 }), patch(1.90, XH, ...rng(0.24, tl), { ds: 0.006 })]);
-    const bowl = (x, t, r) => onBody(grp(
-      cyl(r, 0.012, M.refl, 'z', 0, 0, -0.004, 24),
-      cyl(r * 1.18, 0.004, M.slat, 'z', 0, 0, -0.008, 24),
-      sphere(r * 0.28, M.bulb, 0, 0, 0.002)
-    ), x, t, s, -0.016);
+    // фара (контур hlBand выше): стекло заподлицо с кузовом, в краске под ним отверстие,
+    // хромированный отражатель утоплен на 3.5 см — через стекло видна глубина, по краю тёмный зазор.
+    // две части: торец носа (за кромкой капота) и клин по крылу строго ниже линии капота (t ≥ 0.25)
+    const hlGeo = (grow, off) => inwardGeo(mergeGeometries([
+      patch(XH, XF, ...rng(0.08, 0.76), { ds: 0.004, dx: 0.004, noArch: true, snap: true, mask: (x, y, z) => hlBand(x, y, Math.abs(z), grow) }),
+      patch(XF - 0.47, XH, ...rng(0.25, 0.76), { ds: 0.004, dx: 0.006, noArch: true, snap: true, mask: (x, y, z) => hlBand(x, y, Math.abs(z), grow) })
+    ]), -off);
+    // чаша отражателя внутри фары: хромированная «тарелка» с тёмным ободом и лампой в центре
+    const bowl = (x, t, r, depth) => onBody(grp(
+      cyl(r, 0.006, M.refl, 'z', 0, 0, 0, 28),
+      cyl(r * 1.22, 0.004, M.slat, 'z', 0, 0, -0.003, 28),
+      cyl(r * 0.42, 0.012, M.dark, 'z', 0, 0, 0.004, 20),
+      sphere(0.009, M.bulb, 0, 0, 0.011)
+    ), x, t, s, -depth);
+    const lensG = hlGeo(0.0, 0.001);
+    const housG = towardGeo(lensG, V(1.90, 0.62, s * 0.45), 0.035);
     const hl = grp(
-      mesh(lensG, M.lens),
-      mesh(towardGeo(lensG, V(1.92, 0.60, s * 0.42), 0.03), M.housing),
-      bowl(2.224, 0.17, 0.045), bowl(2.217, 0.30, 0.040),
-      onBody(box(0.09, 0.03, 0.008, M.amber, 0, 0, 0, 0.004), 2.05, 0.40, s, -0.012)
+      mesh(lensG, M.lens),                                                  // стекло — заподлицо с кузовом
+      mesh(housG, M.housing),                                               // светлый отражатель утоплен на 3.5 см
+      // стенка по контуру стекла до корпуса — фара глухая, сквозь неё не видно лампу и отсек;
+      // стык двух частей стекла (торец и крыло) пропускаем — он внутри фары
+      mesh(skirtGeo(lensG, housG, (x, y, z) => hlBand(x, y, Math.abs(z), -0.004)), M.housing),
+      bowl(2.226, 0.16, 0.046, 0.026), bowl(2.219, 0.30, 0.038, 0.024),     // ближний и дальний свет
+      onBody(box(0.07, 0.03, 0.004, M.amber, 0, 0, 0, 0.002), 2.205, 0.44, s, -0.02)   // поворотник в наружном углу
     );
     part('headlight-' + sideId, hl, mv([1, 0.25, s * 0.3], 0.4), { body: true });
     part('bulb-' + sideId, grp(sphere(0.016, M.bulb, 2.10, 0.795, s * 0.46), cyl(0.014, 0.05, M.dark, 'x', 2.06, 0.795, s * 0.46, 12), cyl(0.035, 0.03, M.rubber, 'x', 1.99, 0.795, s * 0.46)), mv([-1, 0.4, 0], 0.25));
-    part('fog-' + sideId, onBody(grp(cyl(0.040, 0.03, M.chrome, 'z', 0, 0, -0.008, 24), cyl(0.033, 0.012, M.lens, 'z', 0, 0, 0.004, 24), sphere(0.012, M.bulb, 0, 0, -0.004)), 2.212, 0.87, s, 0), mv([1, -0.3, 0], 0.3));
+    // противотуманка в нише на нижнем углу бампера (по синему фото)
+    part('fog-' + sideId, onNoseAt(grp(
+      cyl(0.052, 0.012, M.black, 'z', 0, 0, -0.004, 28),
+      cyl(0.040, 0.03, M.chrome, 'z', 0, 0, -0.006, 24), cyl(0.033, 0.012, M.lens, 'z', 0, 0, 0.004, 24), sphere(0.012, M.bulb, 0, 0, -0.004)
+    ), 0.385, 0.60, s, 0), mv([1, -0.3, 0], 0.3));
     // двери: панель, стекло, ручка, молдинг, уплотнитель по линии окна
-    const handle = (x) => onBody(box(0.11, 0.025, 0.018, M.chrome, 0, 0, 0, 0.008), x, 0.535, s, 0.006);
-    const molding = (x0, x1) => onBody(box(x1 - x0, 0.03, 0.008, M.trim, 0, 0, 0, 0.004), (x0 + x1) / 2, 0.68, s, 0.005);
+    const handle = (x, t = 0.535) => onBody(box(0.11, 0.025, 0.018, M.chrome, 0, 0, 0, 0.008), x, t, s, 0.006);
+    // молдинги дверей у Elegance в цвет кузова (на фото чёрных нет)
+    const molding = (x0, x1) => onBody(box(x1 - x0, 0.026, 0.007, M.paint, 0, 0, 0, 0.004), (x0 + x1) / 2, 0.68, s, 0.004);
     const fd = [
-      patchMesh(M.paint, patch(-0.33, 0.78, ...rng(0.50, 0.86))),
-      patchMesh(M.glass, patch(-0.31, 0.76, ...rng(0.29, 0.50))),
-      patchMesh(M.trim, patch(-0.33, 0.78, ...rng(0.495, 0.512), { inset: -0.003 })),
+      // щель между дверями ~5 мм, как на фото (раньше было 3 см — читалась толстой чёрной полосой)
+      patchMesh(M.paint, patch(-0.346, 0.78, ...rng(0.50, 0.86), { ds: 0.005 })),
+      patchMesh(M.glass, patch(-0.31, 0.76, ...rng(GT, 0.50))),
+      patchMesh(M.trim, patch(-0.346, 0.78, ...rng(0.495, 0.512), { inset: -0.003 })),
       handle(0.02), molding(-0.30, 0.74),
     ];
     hinged('door-f' + sideId, fd, [0.78, 0.7, s * 0.84], [0, 1, 0], s * 1.05, { body: true });
     const rd = [
-      patchMesh(M.paint, patch(-1.22, -0.36, ...rng(0.50, 0.86))),
-      patchMesh(M.glass, patch(-1.10, -0.38, ...rng(0.29, 0.50))),
-      patchMesh(M.trim, patch(-1.22, -0.36, ...rng(0.495, 0.512), { inset: -0.003 })),
-      handle(-0.86), molding(-1.20, -0.40),
+      // задняя кромка двери по фото косая: от пояса (x≈−1.37) вниз-вперёд к арке
+      patchMesh(M.paint, patch(-1.42, -0.351, ...rng(0.50, 0.86), { ds: 0.005, mask: (x, y) => x > xD(y), snap: true })),
+      // стекло до дуги вдоль стойки C; перегородка между опускным и неподвижным стеклом; чёрная рамка по дуге
+      patchMesh(M.glass, patch(-1.42, -0.38, ...rng(GT, 0.50), { mask: (x, y) => x > xR(y), snap: true })),
+      patchMesh(M.trim,
+        patch(-1.37, -0.351, ...rng(0.495, 0.512), { inset: -0.003 }),
+        patch(-1.153, -1.137, ...rng(GT, 0.50), { inset: -0.002 }),
+        patch(-1.42, -1.10, ...rng(x => GT(x) - 0.012, 0.512), { inset: -0.002, dx: 0.004, ds: 0.004, snap: true,
+          mask: (x, y) => x >= xR(y) - 0.018 && x <= xR(y) + 0.004 })),
+      handle(-0.86, 0.57), molding(-1.20, -0.40),
     ];
     hinged('door-r' + sideId, rd, [-0.36, 0.7, s * 0.84], [0, 1, 0], s * 1.05, { body: true });
-    part('quarter-' + sideId, patchMesh(M.paint, patch(-1.98, -1.12, ...rng(0.29, 0.50)), patch(-1.98, -1.22, ...rng(0.50, 0.86))), mv([0, 0.1, s], 0.4), { body: true });
-    part('taillight-' + sideId, grp(
-      patchMesh(M.tail, patch(-2.26, -1.98, ...rng(0.24, 0.42)), patch(-2.26, -2.10, ...rng(0.10, 0.24))),
-      box(0.12, 0.12, 0.28, M.black, -2.09, 0.86, s * 0.62, 0.02),
-      box(0.03, 0.05, 0.09, M.plate, -2.17, 0.88, s * 0.50, 0.01),
-      box(0.03, 0.04, 0.08, M.amber, -2.13, 0.90, s * 0.70, 0.01)
-    ), mv([-1, 0.2, s * 0.3], 0.35), { body: true });
+    // заднее крыло доходит до кормы; фонарь — отдельная накладка поверх краски по контуру с фото
+    // выше линии бампера (BUMP_R) — крыло, ниже — бампер; между ними зазор 4 мм
+    const above = { mask: (x, y) => y >= BUMP_R, snap: true };   // край притянут к линии шва — без дыр и нахлёста
+    part('quarter-' + sideId, patchMesh(M.paint, patch(-1.98, -1.77, ...rng(0.29, 0.50)),
+      patch(-1.77, -1.10, ...rng(GT, 0.50), { mask: (x, y) => x < xR(y) - 0.015, snap: true }),
+      patch(-1.98, -1.05, ...rng(0.50, 0.86), { ds: 0.005, mask: (x, y) => x < xD(y) - 0.004, snap: true }),
+      patch(XR, -1.98, ...rng(0.24, 0.42), above), patch(XR, -2.10, ...rng(0.10, 0.24), above), patch(-1.98, -1.77, ...rng(0.24, 0.29)),
+      patch(XR, -1.98, ...rng(0.42, 0.84), { ...above, ds: 0.005 })), mv([0, 0.1, s], 0.4), { body: true });
     {
-      const mh = box(0.12, 0.10, 0.17, M.paint, 0.63, 1.035, s * 0.94, 0.035);
-      const mg = box(0.01, 0.08, 0.14, M.refl, 0.568, 1.035, s * 0.94, 0.004);
-      const mb = box(0.09, 0.04, 0.07, M.trim, 0.68, 0.985, s * 0.86, 0.012);
+      // фонарь Lancer IX 2003–05: горизонтальный клин на углу кормы, заходит на крыло острым носом;
+      // внизу по всей длине — белая полоса заднего хода. Контур в мировых координатах (x — вдоль, y — высота, a — от оси)
+      // по фото (калиброванная камера): низ фонаря ровный, сразу над швом бампера; верх на боковине
+      // опускается к носу — клин с острым концом внизу; на торце внутренний край скошен (внизу ближе к номеру)
+      const LB = BUMP_R + 0.013, WS = 0.042;                   // низ фонаря и высота белой полосы заднего хода
+      const band = (x, y, a, part) => {                        // part: 0 — весь фонарь, 1 — красное стекло, 2 — белая полоса
+        const inY = (yb, yt) => {
+          const ws = Math.min(WS, 0.3 * (yt - yb));
+          return part === 0 ? y >= yb && y <= yt : part === 1 ? y >= yb + ws && y <= yt : y >= yb && y < yb + ws;
+        };
+        // q — расстояние вдоль фонаря от угла кормы: < 0 на торце, > 0 на боковине (верх непрерывен через угол)
+        const q = (x - XR) - Math.max(0, 0.72 - a);
+        if (q > 0.27 || a < 0.42 + 0.17 * (y - LB) / 0.18) return false;
+        return inY(LB, q >= 0 ? LB + 0.167 * (1 - Math.pow(q / 0.27, 1.4)) : 0.905 + 0.012 * Math.min(1, -q / 0.3));
+      };
+      const lamp = (pt, off) => inwardGeo(patch(XR, -1.96, ...rng(0.03, 0.74), { ds: 0.004, dx: 0.005, noArch: true, snap: true,
+        mask: (x, y, z) => band(x, y, Math.abs(z), pt) }), -off);
+      part('taillight-' + sideId, grp(
+        mesh(lamp(1, 0.0035), M.tail),
+        mesh(lamp(2, 0.004), M.plate),
+        mesh(lamp(0, 0.0015), M.black)
+      ), mv([-1, 0.2, s * 0.3], 0.35), { body: true });
+    }
+    {
+      // зеркало по фото: гладкий корпус-«капля» в цвет кузова (к двери сужается), сзади плоское зеркало,
+      // стоит на чёрной треугольной «косынке» в переднем углу окна
+      const hg = new THREE.SphereGeometry(1, 36, 24), hp = hg.attributes.position;
+      for (let i = 0; i < hp.count; i++) {
+        let x = hp.getX(i), y = hp.getY(i), z = hp.getZ(i);
+        const f = 0.62 + 0.38 * (z + 1) / 2;                 // наружный конец (z=+1) полный, у двери уже
+        x = Math.max(x * 0.075 * f, -0.03);                   // сзади срез — под стекло
+        y = y * 0.068 * f + 0.008 * (z + 1) / 2;              // наружный конец чуть выше
+        hp.setXYZ(i, x, y, z * 0.112 * s);
+      }
+      hg.computeVertexNormals();
+      const mh = mesh(hg, M.paint); mh.position.set(0.615, 1.045, s * 0.965);
+      const gg = new THREE.CircleGeometry(1, 32); gg.scale(0.095, 0.055, 1); gg.rotateY(-PI / 2);   // эллипс, смотрит назад
+      const mg = mesh(gg, M.refl); mg.position.set(0.584, 1.05, s * 0.975);
+      const sail = new THREE.BufferGeometry();
+      sail.setAttribute('position', new THREE.Float32BufferAttribute([0.56, 0.99, s * 0.855, 0.72, 0.99, s * 0.85, 0.56, 1.10, s * 0.835, 0.60, 1.03, s * 0.905, 0.68, 1.0, s * 0.90], 3));
+      sail.setIndex([0, 1, 2, 0, 3, 1, 1, 4, 3, 2, 3, 0]); sail.computeVertexNormals();
+      const mb = grp(mesh(sail, M.trim), box(0.06, 0.05, 0.07, M.trim, 0.615, 1.035, s * 0.895, 0.012));
       part('mirror-' + sideId, grp(mh, mg, mb), mv([0, 0.2, s], 0.3), { body: true });
     }
     // подкрылки
@@ -380,28 +600,37 @@ window.L9Model = function (lib) {
   part('bumper-f', grp(
     // верх бампера идёт по нижнему краю фар
     patchMesh(M.paint,
-      patch(2.04, 2.24, x => (x < XH ? tl(x) : TLF), x => 2 - (x < XH ? tl(x) : TLF)),
-      patch(1.86, 2.04, 0.50, 1.0), patch(1.86, 2.04, 1.0, 1.50), patch(XB, 2.24, -TLF, TLF)),
-    // нижний воздухозаборник под номером — по поверхности бампера, с поперечиной
-    mesh(inwardGeo(patch(2.172, 2.214, 0.945, 1.055, { ds: 0.004 }), -0.0015), M.hole),
-    mesh(inwardGeo(patch(2.192, 2.195, 0.95, 1.05, { ds: 0.004 }), -0.004), M.slat),
-    box(0.008, 0.11, 0.52, M.plate, 2.244, 0.46, 0, 0.006),
-    box(0.006, 0.12, 0.54, M.trim, 2.241, 0.46, 0, 0.006)
+      patch(2.04, 2.24, x => (x < XH ? tl(x) : TLF), x => 2 - (x < XH ? tl(x) : TLF), { mask: noHL, snap: true }),
+      patch(1.86, 2.04, 0.50, 1.0), patch(1.86, 2.04, 1.0, 1.50),
+      patch(XH, XF, -TLF, TLF, { mask: (x, y) => y < BUMP_F, snap: true })),
+    // нижний воздухозаборник — широкая чёрная щель внизу бампера с поперечиной (контур в метрах)
+    mesh(inwardGeo(patch(2.08, XF, 0.78, 1.22, { ds: 0.003, dx: 0.004, noArch: true, snap: true,
+      mask: (x, y, z) => x > XF - 0.07 && Math.abs(z) < 0.40 - (0.405 - y) * 0.5 && y >= 0.33 && y <= 0.405 }), -0.0015), M.hole),
+    mesh(inwardGeo(patch(2.08, XF, 0.78, 1.22, { ds: 0.003, dx: 0.004, noArch: true, snap: true,
+      mask: (x, y, z) => x > XF - 0.07 && Math.abs(z) < 0.37 && Math.abs(y - 0.368) <= 0.004 }), -0.004), M.slat),
+    // номер — высоко на бампере, сразу под решёткой (как у европейской версии)
+    box(0.008, 0.11, 0.52, M.plate, 2.247, 0.53, 0, 0.006),
+    box(0.006, 0.12, 0.54, M.trim, 2.244, 0.53, 0, 0.006)
   ), mv([1, 0, 0], 0.5), { body: true });
+  // задний бампер — объёмный, по всей ширине ниже линии BUMP_R, с катафотами по углам
+  const belowR = { mask: (x, y) => y < BUMP_R, snap: true };
   part('bumper-r', grp(
-    patchMesh(M.paint, patch(-2.26, -1.98, 0.42, 1.58)),
-    box(0.012, 0.02, 0.10, M.tail, -2.245, 0.47, 0.60, 0.004),
-    box(0.012, 0.02, 0.10, M.tail, -2.245, 0.47, -0.60, 0.004),
-    box(0.03, 0.04, 1.2, M.trim, -2.235, 0.385, 0, 0.01)
+    patchMesh(M.paint, patch(XR, -1.98, 0.42, 1.58, belowR), patch(XR, -1.98, -0.42, 0.42, belowR)),
+    // катафоты — внизу на углах бампера (второй аргумент onBody — параметр сечения t, не высота)
+    onBody(box(0.10, 0.022, 0.008, M.tail, 0, 0, 0, 0.004), XR + 0.02, 0.80, 1, 0.002),
+    onBody(box(0.10, 0.022, 0.008, M.tail, 0, 0, 0, 0.004), XR + 0.02, 0.80, -1, 0.002)
   ), mv([-1, 0, 0], 0.5), { body: true });
-  part('windshield', patchMesh(M.glass, patch(0.0, 0.80, -0.24, 0.24)), mv([0.5, 1, 0], 0.45), { body: true });
-  part('rear-window', patchMesh(M.glass, patch(-1.70, -1.15, -0.24, 0.24)), mv([-0.5, 1, 0], 0.45), { body: true });
+  const nRT = x => -RT(x), nGT = x => -GT(x);
+  part('windshield', patchMesh(M.glass, patch(0.0, 0.80, nRT, RT)), mv([0.5, 1, 0], 0.45), { body: true });
+  // заднее стекло — только плоская часть; перегиб к стойке (C) — уже кузов в цвет (иначе на изгибе стекло давало белую и чёрную полосы)
+  part('rear-window', patchMesh(M.glass, patch(-1.77, -1.32, -0.145, 0.145)), mv([-0.5, 1, 0], 0.45), { body: true });
   hinged('trunk-lid', [
-    patchMesh(M.paint, patch(-2.10, -1.70, -0.24, 0.24), patch(-2.26, -2.10, -0.10, 0.10)),
-    box(0.012, 0.016, 0.56, M.chrome, -2.255, 0.875, 0, 0.006),
-    box(0.008, 0.11, 0.52, M.plate, -2.262, 0.785, 0, 0.006),
-    box(0.006, 0.125, 0.545, M.trim, -2.259, 0.785, 0, 0.006),
-  ], [-1.70, Yt(-1.70) + 0.01, 0], [0, 0, 1], -1.15, { body: true });
+    patchMesh(M.paint, patch(-2.10, -1.77, -0.24, 0.24), patch(-2.26, -2.10, -0.10, 0.10, { mask: (x, y) => y >= BUMP_R, snap: true })),
+    // на утопленном торце крышки: хромовая планка над номером, номер, рамка
+    box(0.012, 0.016, 0.56, M.chrome, -2.222, 0.884, 0, 0.006),
+    box(0.008, 0.11, 0.52, M.plate, -2.229, 0.802, 0, 0.006),
+    box(0.006, 0.125, 0.545, M.trim, -2.226, 0.802, 0, 0.006),
+  ], [-1.77, Yt(-1.77) + 0.01, 0], [0, 0, 1], -1.15, { body: true });
   // лючок бензобака — на заднем левом крыле (по чертежу)
   part('fuel-door', onBody(cyl(0.055, 0.006, M.paint, 'z', 0, 0, 0, 28), -1.52, 0.57, -1, 0.003), mv([0, 0, -1], 0.15), { body: true });
   part('hood-latch', grp(
@@ -412,16 +641,18 @@ window.L9Model = function (lib) {
   // силовой кузов: крыша, стойки, пороги, пол, щит
   {
     const sh = [
-      patch(-1.15, 0.0, -0.24, 0.24),
-      patch(-1.70, 0.80, 0.24, 0.29), patch(-1.70, 0.80, -0.29, -0.24),
+      patch(-1.32, 0.0, nRT, RT),
+      patch(-1.77, -1.32, 0.145, RT), patch(-1.77, -1.32, nRT, -0.145),
+      patch(-1.77, 0.80, RT, GT), patch(-1.77, 0.80, nGT, nRT),
       patch(-0.92, 0.92, 0.86, 0.92), patch(-0.92, 0.92, -0.92, -0.86),
       patch(0.76, 0.80, 0.29, 0.86), patch(0.76, 0.80, -0.86, -0.29),
     ];
     const s = patchMesh(M.paint, ...sh);
     const pillars = patchMesh(M.trim,
-      patch(-0.36, -0.31, 0.29, 0.50), patch(-0.36, -0.31, -0.50, -0.29),
-      patch(-1.12, -1.10, 0.29, 0.50), patch(-1.12, -1.10, -0.50, -0.29),
-      patch(-1.70, 0.80, 0.285, 0.30, { inset: -0.002 }), patch(-1.70, 0.80, -0.30, -0.285, { inset: -0.002 }));
+      patch(-0.36, -0.31, GT, 0.50), patch(-0.36, -0.31, -0.50, nGT),
+      // чёрная рамка по верху боковых окон (~2 см, как на фото); сзади кончается у дуги окна задней двери
+      patch(-1.20, 0.80, x => GT(x) - 0.010, x => GT(x) + 0.006, { inset: -0.002, mask: (x, y) => x > xR(y) - 0.018, snap: true }),
+      patch(-1.20, 0.80, x => -GT(x) - 0.006, x => -GT(x) + 0.010, { inset: -0.002, mask: (x, y) => x > xR(y) - 0.018, snap: true }));
     const floor = [
       box(1.26, 0.012, 1.50, M.shell, 0.13, 0.24, 0, 0),       // пол передний
       box(1.18, 0.13, 0.28, M.shell, 0.15, 0.305, 0, 0.01),     // тоннель
@@ -429,7 +660,7 @@ window.L9Model = function (lib) {
       box(0.012, 0.21, 1.50, M.shell, -0.49, 0.34, 0, 0),       // ступень
       box(0.95, 0.012, 1.40, M.shell, -1.58, 0.42, 0, 0),       // пол багажника
       box(0.012, 0.62, 1.44, M.shell, 0.76, 0.62, 0, 0),        // моторный щит
-      box(0.40, 0.012, 1.40, M.shell, -1.48, 1.02, 0, 0),       // полка
+      box(0.42, 0.012, 1.40, M.shell, -1.58, 1.07, 0, 0),       // полка (под удлинённым задним стеклом)
       box(0.05, 0.05, 1.30, M.shell, 2.05, 0.83, 0, 0.01),      // верхняя рамка радиатора
       box(0.05, 0.05, 1.30, M.shell, 2.05, 0.32, 0, 0.01),      // нижняя рамка
       box(1.2, 0.08, 0.06, M.shell, 1.55, 0.32, -0.60, 0.01),   // лонжероны
@@ -442,8 +673,17 @@ window.L9Model = function (lib) {
       bay.push(cyl(0.125, 0.014, M.paint, 'y', 1.22, 0.885, z * 0.60, 28));
       bay.push(...[0, 2.1, 4.2].map(a => cyl(0.009, 0.02, M.steel, 'y', 1.22 + Math.cos(a) * 0.075, 0.898, z * (0.60 + Math.sin(a) * 0.075), 6)));
       bay.push(cyl(0.05, 0.025, M.rubber, 'y', 1.22, 0.904, z * 0.60, 20));
-      bay.push(box(1.05, 0.05, 0.09, M.paint, 1.50, 0.865, z * 0.715, 0.012));
-      bay.push(box(0.80, 0.15, 0.012, M.paint, 1.62, 0.78, z * 0.675, 0.004));
+      // верхний лонжерон брызговика и сам брызговик идут ПОД линией капот/крыло (кузов к носу опускается —
+      // прямой брус раньше протыкал крыло у фары)
+      const seamY = x => prof(x, 0.24)[1];
+      const rail = []; for (let x = 0.98; x <= 1.99; x += 0.05) rail.push([x, seamY(x) - 0.048, z * 0.70]);
+      bay.push(tube(rail, 0.022, M.paint, false, 40, 10));
+      {
+        const pos = [], idx = [], xs = []; for (let x = 1.22; x <= 2.02; x += 0.05) xs.push(x);
+        xs.forEach((x, i) => { pos.push(x, 0.70, z * 0.675, x, seamY(x) - 0.075, z * 0.675); if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i - 1, 2 * i + 1, 2 * i); });
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+        bay.push(mesh(g, M.shell));
+      }
       bay.push(box(0.05, 0.54, 0.06, M.paint, 2.05, 0.59, z * 0.62, 0.01));
     }
     bay.push(box(0.02, 0.40, 1.20, M.black, 0.775, 0.66, 0, 0.006));
