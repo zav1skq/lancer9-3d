@@ -1,7 +1,7 @@
 /* Lancer IX 3D-атлас: сцена, выбор детали, анимация пути доступа. */
 window.L9App = async function (lib) {
   const { THREE, OrbitControls, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment } = lib;
-  const GLB_URL = 'models/lancer9.glb?v=9';
+  const GLB_URL = 'models/lancer9.glb?v=10';
   const D = window.L9DATA;
   const V3 = THREE.Vector3;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -370,7 +370,8 @@ window.L9App = async function (lib) {
     const fov = camera.fov * Math.PI / 180;
     const dist = clamp(r / Math.sin(fov / 2) * 1.6 * k / Math.min(1, camera.aspect), 1.5, 9);
     const cur = camera.position.clone().sub(controls.target).normalize();
-    const view = S.target && VIEWS[S.target];
+    // отдельные предохранители и реле смотрим так же, как свой блок
+    const view = S.target && (VIEWS[S.target] || (/^fc-/.test(S.target) && VIEWS['fusebox-cabin']) || (/^fe-/.test(S.target) && [0.35, 1, -0.45]));
     const pref = view ? new V3(...view) : c.clone().sub(CAR_C);
     if (!view) {
       pref.y = 0;
@@ -483,7 +484,7 @@ window.L9App = async function (lib) {
     IDS.forEach(id => { const s = D.parts[id].sys; (groups[s] = groups[s] || []).push(id); });
     let html = '';
     D.systems.forEach(([key, label]) => {
-      const ids = (groups[key] || []).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'ru'));
+      const ids = (groups[key] || []).sort((a, b) => nameOf(a).localeCompare(nameOf(b), 'ru', { numeric: true }));
       if (!ids.length) return;
       html += `<div class="grp" data-g="${key}"><span>${esc(label)}</span><span>${ids.length}</span></div>`;
       ids.forEach(id => { html += `<button class="item" data-id="${id}" data-g="${key}">${esc(nameOf(id))}</button>`; });
