@@ -157,6 +157,14 @@ def move(name, vec):
 def rot_hinge(name, axis, angle):
     o = PARTS[name]; piv = BASE[name].translation
     o.matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-piv) @ BASE[name]
+def open_hinge(name, k=1.0):
+    # ось и угол петли записаны сайтом в extras детали ('hinge' = [ax, ay, az, угол] в осях three.js, Y вверх)
+    o = PARTS.get(name)
+    h = o.get('hinge') if o else None
+    if not h:
+        return
+    ax, ay, az, ang = [float(v) for v in h]
+    rot_hinge(name, Vector((ax, -az, ay)), ang * k)
 def look(loc, target, lens=50, dof=None):
     cam.location = loc
     cam.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
@@ -219,8 +227,18 @@ reset(); look((-5.1, -3.7, 1.25), (-0.3, 0.0, 0.6), 50, 5.6); shot('02_rear34')
 if ONLY and '09_hl_close' in ONLY:
     reset(); look((3.6, 1.9, 1.0), (2.0, 0.45, 0.72), 50); shot('09_hl_close')
 # 3. Моторный отсек с открытым капотом
-reset(); rot_hinge('hood', Vector((0, 1, 0)), -1.15)
+reset(); open_hinge('hood'); open_hinge('hood-prop')
 look((3.05, -0.35, 2.15), (1.45, -0.05, 0.72), 32); shot('03_engine_bay')
+# 3a. Моторный отсек крупно: жгуты, блок предохранителей с открытой крышкой, АКБ, вентиляторы
+reset(); open_hinge('hood'); open_hinge('hood-prop'); open_hinge('fusebox-engine-lid')
+look((2.75, 0.55, 2.25), (1.45, 0.05, 0.72), 26); shot('13_bay_close')
+# 3b. Салон: вид с заднего сиденья на панель приборов; 3c. через открытую водительскую дверь
+cabin = bpy.data.lights.new('cabin', 'AREA'); cabin.size = 0.9; cabin.energy = 45
+cab = bpy.data.objects.new('cabin', cabin); cab.location = (-0.25, 0.0, 1.36); sc.collection.objects.link(cab)
+reset(); look((-0.42, -0.02, 1.22), (0.40, 0.12, 0.84), 18); shot('11_interior')
+reset(); open_hinge('door-fl'); open_hinge('trim-fl'); open_hinge('winreg-fl'); open_hinge('glovebox')
+look((-0.12, 1.40, 1.30), (0.36, 0.10, 0.62), 24); shot('12_cabin_door')
+bpy.data.objects.remove(cab)
 # 4. Вся машина в разлёте
 reset()
 for n in PARTS:
@@ -265,7 +283,8 @@ def restore_mats():
 # 8. Разрез: снят левый борт, крыша и капот — видно все механизмы внутри
 reset()
 hide({'fender-l', 'door-fl', 'door-rl', 'quarter-l', 'mirror-l', 'headlight-l', 'taillight-l', 'hood', 'body-shell',
-      'windshield', 'rear-window', 'cowl', 'liner-fl', 'liner-rl', 'trim-fl', 'winreg-fl', 'speaker-fl'})
+      'windshield', 'rear-window', 'cowl', 'liner-fl', 'liner-rl', 'trim-fl', 'winreg-fl', 'speaker-fl',
+      'headliner', 'sun-visors', 'hood-prop'})
 look((3.4, 5.4, 2.6), (0.0, 0.0, 0.5), 32, 6.0); shot('08_cutaway')
 
 # 9. Вид снизу: выпуск, подрамники, бак, подвеска, тормозные трубки
@@ -278,7 +297,7 @@ bpy.data.objects.remove(uo)
 # 10. Слой электрики: проводка, АКБ, генератор, стартер, датчики, блоки — светятся, остальное голограммой
 reset()
 ELEC = {'battery', 'battery-cables', 'engine-harness', 'fusebox-engine', 'fusebox-cabin', 'ecu', 'alternator', 'starter',
-        'ignition', 'spark-plugs', 'horn', 'bulb-l', 'bulb-r', 'fog-l', 'fog-r', 'wiper-motor', 'washer-pump', 'ign-lock',
+        'ignition', 'spark-plugs', 'horn', 'bulb-l', 'bulb-r','wiper-motor', 'washer-pump', 'ign-lock',
         'ect-sensor', 'temp-gauge', 'map-sensor', 'tps', 'iac', 'cam-sensor', 'crank-sensor', 'knock-sensor', 'oil-pressure',
         'o2-sensor', 'o2-rear', 'crank-plate', 'cluster', 'radio', 'speaker-fl', 'speaker-fr', 'blower', 'winreg-fl', 'winreg-fr'}
 elec = bpy.data.materials.new('elec'); elec.use_nodes = True
