@@ -1,7 +1,7 @@
 /* Lancer IX 3D-атлас: сцена, выбор детали, анимация пути доступа. */
 window.L9App = async function (lib) {
   const { THREE, OrbitControls, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment } = lib;
-  const GLB_URL = 'models/lancer9.glb?v=8';
+  const GLB_URL = 'models/lancer9.glb?v=9';
   const D = window.L9DATA;
   const V3 = THREE.Vector3;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
