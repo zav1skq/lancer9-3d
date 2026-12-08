@@ -55,9 +55,13 @@ window.L9App = async function (lib) {
         const loader = new lib.GLTFLoader();
         loader.setDRACOLoader(draco);
         const gltf = await new Promise((res, rej) => {
-          const to = setTimeout(() => rej(new Error('долго грузится')), 30000);
+          // обрываем, только если загрузка встала (нет прогресса 20 с): модель ~6.5 МБ на медленном канале
+          // грузится дольше полуминуты, и жёсткий таймаут откатывал сайт на модель без теней
+          let to = 0;
+          const arm = () => { clearTimeout(to); to = setTimeout(() => rej(new Error('загрузка встала')), 20000); };
+          arm();
           loader.load(GLB_URL, g => { clearTimeout(to); res(g); },
-            e => { if (e.total) setBoot(`Загрузка модели ${Math.round(e.loaded / e.total * 100)}%`); },
+            e => { arm(); if (e.total) setBoot(`Загрузка модели ${Math.round(e.loaded / e.total * 100)}%`); },
             err => { clearTimeout(to); rej(err); });
         });
         gltf.scene.updateMatrixWorld(true);
