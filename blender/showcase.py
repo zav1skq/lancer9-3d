@@ -85,6 +85,13 @@ for m in bpy.data.materials:
     else:
         m['kind'] = 'plastic'
 
+# --- доработка самой машины (флаг up): фаски, сглаживание, металлик, новые колёса
+UP = len(argv) > 5 and argv[5] == 'up'
+if UP:
+    sys.path.insert(0, here)
+    import upgrade_car
+    upgrade_car.apply(PARTS, BODY, CENTER)
+
 # --- студия: тёмный фон для камеры, HDRI для отражений, софтбоксы, глянцевый пол
 world = bpy.data.worlds.new('studio'); sc.world = world; world.use_nodes = True
 nt = world.node_tree; nt.nodes.clear()
@@ -138,7 +145,7 @@ def reset():
     for n, o in PARTS.items():
         o.matrix_world = BASE[n]
         for c in [o] + list(o.children_recursive):
-            c.hide_render = False
+            c.hide_render = bool(c.get('retired'))
     floor.hide_render = False
 def hide(names, keep=None):
     for n, o in PARTS.items():
@@ -195,10 +202,22 @@ def shot(name):
     print(f'SHOT {name}: {time.time() - t:.0f} s -> {sc.render.filepath}')
     return True
 
+# режим «сохранить сцену»: машина, материалы, студия и камера в .blend — открыть в Blender с окном и покрутить самому
+SAVE = os.environ.get('L9_SAVE_BLEND')
+if SAVE:
+    reset(); look((5.0, 3.9, 1.05), (0.25, 0.0, 0.55), 50)
+    sc.render.resolution_x = 1600; sc.render.resolution_y = 900
+    bpy.ops.wm.save_as_mainfile(filepath=SAVE)
+    print('SAVED', SAVE)
+    sys.exit(0)
+
 # 1. Машина целиком, 3/4 спереди (левый борт)
 reset(); look((5.0, 3.9, 1.05), (0.25, 0.0, 0.55), 50, 5.6); shot('01_front34')
 # 2. 3/4 сзади (правый борт)
 reset(); look((-5.1, -3.7, 1.25), (-0.3, 0.0, 0.6), 50, 5.6); shot('02_rear34')
+# крупно: левая фара и крыло (для проверки морды; в общий набор не входит — только по имени)
+if ONLY and '09_hl_close' in ONLY:
+    reset(); look((3.6, 1.9, 1.0), (2.0, 0.45, 0.72), 50); shot('09_hl_close')
 # 3. Моторный отсек с открытым капотом
 reset(); rot_hinge('hood', Vector((0, 1, 0)), -1.15)
 look((3.05, -0.35, 2.15), (1.45, -0.05, 0.72), 32); shot('03_engine_bay')
