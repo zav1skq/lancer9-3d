@@ -61,7 +61,8 @@ window.L9App = async function (lib) {
           const arm = () => { clearTimeout(to); to = setTimeout(() => rej(new Error('загрузка встала')), 20000); };
           arm();
           loader.load(GLB_URL, g => { clearTimeout(to); res(g); },
-            e => { arm(); if (e.total) setBoot(`Загрузка модели ${Math.round(e.loaded / e.total * 100)}%`); },
+            // GitHub Pages отдаёт GLB сжатым: total — сжатый размер, loaded — распакованный, проценты врут (>100%) — пишем мегабайты
+            e => { arm(); setBoot(`Загрузка модели · ${(e.loaded / 1048576).toFixed(1)} МБ`); },
             err => { clearTimeout(to); rej(err); });
         });
         gltf.scene.updateMatrixWorld(true);
