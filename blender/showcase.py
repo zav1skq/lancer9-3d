@@ -232,6 +232,11 @@ look((3.05, -0.35, 2.15), (1.45, -0.05, 0.72), 32); shot('03_engine_bay')
 # 3a. Моторный отсек крупно: жгуты, блок предохранителей с открытой крышкой, АКБ, вентиляторы
 reset(); open_hinge('hood'); open_hinge('hood-prop'); open_hinge('fusebox-engine-lid')
 look((2.75, 0.55, 2.25), (1.45, 0.05, 0.72), 26); shot('13_bay_close')
+# крупно: клапанная крышка и зажигание — ракурсы как на фото владельца (в общий набор не входят — только по имени)
+if ONLY and ('18_ign_front' in ONLY or '19_ign_side' in ONLY):
+    reset(); open_hinge('hood'); open_hinge('hood-prop')
+    look((2.05, -0.12, 1.55), (1.44, -0.12, 0.93), 45); shot('18_ign_front')
+    look((1.78, -0.42, 1.22), (1.40, -0.12, 0.94), 40); shot('19_ign_side')
 # 3b. Салон: вид с заднего сиденья на панель приборов; 3c. через открытую водительскую дверь
 cabin = bpy.data.lights.new('cabin', 'AREA'); cabin.size = 0.9; cabin.energy = 45
 cab = bpy.data.objects.new('cabin', cabin); cab.location = (-0.25, 0.0, 1.36); sc.collection.objects.link(cab)
