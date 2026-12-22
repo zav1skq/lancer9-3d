@@ -2,7 +2,7 @@
 window.L9App = async function (lib) {
   const { THREE, OrbitControls, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment } = lib;
   // модель лежит двумя частями (GitHub через браузер берёт до 10 МБ за раз): качаем их вместе и склеиваем
-  const GLB_PARTS = ['models/lancer9-1.bin?v=23', 'models/lancer9-2.bin?v=23'];
+  const GLB_PARTS = ['models/lancer9-1.bin?v=24', 'models/lancer9-2.bin?v=24'];
   const D = window.L9DATA;
   const V3 = THREE.Vector3;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
