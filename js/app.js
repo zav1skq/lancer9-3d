@@ -1,7 +1,8 @@
 /* Lancer IX 3D-атлас: сцена, выбор детали, анимация пути доступа. */
 window.L9App = async function (lib) {
   const { THREE, OrbitControls, EffectComposer, RenderPass, OutlinePass, OutputPass, RoomEnvironment } = lib;
-  const GLB_URL = 'models/lancer9.glb?v=10';
+  // модель лежит двумя частями (GitHub через браузер берёт до 10 МБ за раз): качаем их вместе и склеиваем
+  const GLB_PARTS = ['models/lancer9-1.bin?v=23', 'models/lancer9-2.bin?v=23'];
   const D = window.L9DATA;
   const V3 = THREE.Vector3;
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,7 +45,7 @@ window.L9App = async function (lib) {
     // имена мешей как при выгрузке в Blender: <деталь>__<номер>
     for (const id in model.parts) { let i = 0; model.parts[id].traverse(o => { if (o.isMesh) o.name = id + '__' + (i++); }); }
     model.root.updateMatrixWorld(true);
-    let swapped = 0, glb = 'нет';
+    let swapped = 0, added = 0, removed = [], shadow = null, glb = 'нет';
     // ?noglb — встроенная модель без замены (нужно для выгрузки в Blender), ?nomerge — без объединения кусков
     const flags = new URLSearchParams(location.search);
     if (lib.GLTFLoader && lib.DRACOLoader && !flags.has('noglb')) {
@@ -60,25 +61,57 @@ window.L9App = async function (lib) {
           let to = 0;
           const arm = () => { clearTimeout(to); to = setTimeout(() => rej(new Error('загрузка встала')), 20000); };
           arm();
-          loader.load(GLB_URL, g => { clearTimeout(to); res(g); },
-            // GitHub Pages отдаёт GLB сжатым: total — сжатый размер, loaded — распакованный, проценты врут (>100%) — пишем мегабайты
-            e => { arm(); setBoot(`Загрузка модели · ${(e.loaded / 1048576).toFixed(1)} МБ`); },
-            err => { clearTimeout(to); rej(err); });
+          let got = 0;
+          Promise.all(GLB_PARTS.map(async url => {
+            const r = await fetch(url), out = [];
+            if (!r.ok) throw new Error(url + ': ' + r.status);
+            for (const rd = r.body.getReader(); ;) {
+              const { done, value } = await rd.read();
+              if (done) return out;
+              // сервер отдаёт части сжатыми, поэтому процентов не знаем — пишем мегабайты
+              out.push(value); got += value.length; arm(); setBoot(`Загрузка модели · ${(got / 1048576).toFixed(1)} МБ`);
+            }
+          })).then(parts => {
+            clearTimeout(to);
+            const buf = new Uint8Array(got); let at = 0;
+            for (const c of parts.flat()) { buf.set(c, at); at += c.length; }
+            loader.parse(buf.buffer, '', res, rej);
+          }).catch(err => { clearTimeout(to); rej(err); });
         });
         gltf.scene.updateMatrixWorld(true);
-        const byName = new Map();
-        gltf.scene.traverse(o => { if (o.isMesh) byName.set(o.name, o); });
-        const rel = new THREE.Matrix4(), inv = new THREE.Matrix4();
-        for (const id in model.parts) model.parts[id].traverse(m => {
-          if (!m.isMesh) return;
-          const g = byName.get(m.name);
-          if (!g) return;
-          inv.copy(m.matrixWorld).invert();
-          const geo = g.geometry.clone();
-          geo.applyMatrix4(rel.multiplyMatrices(inv, g.matrixWorld));
-          m.geometry = geo;
-          swapped++;
+        const byName = new Map(), fresh = new Map(), pivots = new Map();
+        gltf.scene.traverse(o => {
+          const [id, mat] = o.name.split('@');
+          if (mat === undefined) { if (o.isMesh) byName.set(o.name, o); return; }
+          if (id === 'pivot') pivots.set(mat, o);
+          else if (id === 'floor') { shadow = o.geometry.clone(); shadow.applyMatrix4(o.matrixWorld); }
+          else if (o.isMesh) { if (!fresh.has(id)) fresh.set(id, []); fresh.get(id).push([mat, o]); }
         });
+        // петли нового кузова: центр, ось и угол открытия приходят вместе с моделью
+        for (const [id, o] of pivots) {
+          const p = model.parts[id], mt = model.meta[id];
+          if (!p || !mt || !o.userData.h) continue;
+          p.position.setFromMatrixPosition(o.matrixWorld); p.updateMatrixWorld(true);
+          mt.rm = { type: 'hinge', axis: o.userData.h.slice(0, 3), angle: o.userData.h[3] };
+        }
+        const rel = new THREE.Matrix4(), inv = new THREE.Matrix4(), gone = [];
+        const take = (m, g) => { inv.copy(m.matrixWorld).invert(); const geo = g.geometry.clone(); geo.applyMatrix4(rel.multiplyMatrices(inv, g.matrixWorld)); return geo; };
+        for (const id in model.parts) {
+          let p = model.parts[id];
+          if (p.isMesh && fresh.has(id)) {            // деталь была одним мешем — заворачиваем в группу, иначе удалится вместе с ним
+            const g = new THREE.Group(); g.userData.partId = id;
+            p.parent.add(g); g.add(p); model.parts[id] = p = g; g.updateMatrixWorld(true);
+          }
+          p.traverse(m => {
+            if (!m.isMesh) return;
+            const g = byName.get(m.name);
+            if (g) { m.geometry = take(m, g); swapped++; } else if (fresh.size) gone.push(m);
+          });
+          // новый кузов: свои меши вместо встроенных
+          for (const [mat, g] of fresh.get(id) || []) { const m = new THREE.Mesh(take(p, g), model.matOf(id, mat.replace(/~.*/, ''))); m.name = g.name; p.add(m); added++; }
+        }
+        gone.forEach(m => m.removeFromParent());
+        removed = gone.map(m => m.name);
         glb = 'да';
       } catch (e) {
         console.warn('GLB не загрузился, остаётся встроенная модель:', e);
@@ -88,13 +121,13 @@ window.L9App = async function (lib) {
     setBoot('Сборка модели…');
     let before = 0, after = 0;
     if (!flags.has('nomerge')) for (const id in model.parts) { const r = mergePart(model.parts[id]); before += r[0]; after += r[1]; }
-    return { glb, swapped, meshesBefore: before, meshesAfter: after };
+    return { glb, swapped, added, shadow, removed: removed.length, removedNames: removed, meshesBefore: before, meshesAfter: after };
   }
 
   /* ---------------- рендер ---------------- */
   const canvas = $('#stage');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  // экономный режим: меньше разрешение, без частиц и свечения; включается сам, если мало FPS
+  // экономный режим: меньше разрешение, без свечения; включается сам, если мало FPS
   const Q = { low: false, userSet: false };
   try { const v = localStorage.getItem('l9-low'); if (v !== null) { Q.low = v === '1'; Q.userSet = true; } } catch (e) { /* без хранилища */ }
   const pixelRatio = () => (Q.low ? 1 : Math.min(window.devicePixelRatio || 1, 1.5));
@@ -102,11 +135,28 @@ window.L9App = async function (lib) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
-  const BG = 0x05070b;
-  scene.background = new THREE.Color(BG);
-  scene.fog = new THREE.Fog(BG, 11, 28);
+  // светлая фотостудия: бесшовный фон — купол с мягким переходом от пола к потолку
+  const dome = (floor, horizon, top, k = 1) => new THREE.Mesh(new THREE.SphereGeometry(40, 48, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { a: { value: new THREE.Color(floor) }, b: { value: new THREE.Color(horizon) }, c: { value: new THREE.Color(top) }, k: { value: k } },
+    vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 d; uniform vec3 a, b, c; uniform float k; void main(){ float y = normalize(d).y; vec3 q = y < 0.0 ? mix(b, a, smoothstep(0.0, 0.55, -y)) : mix(b, c, smoothstep(0.0, 0.75, y)); gl_FragColor = vec4(q * k, 1.0); }',
+  }));
+  const STUDIO = { floor: 0x8b9198, horizon: 0xc3c8cd, top: 0x59616a };
+  const bgDome = dome(STUDIO.floor, STUDIO.horizon, STUDIO.top); bgDome.renderOrder = -10; bgDome.frustumCulled = false;
+  scene.add(bgDome);
+  // отражения на краске: светлые стены и большие софтбоксы сверху и по бокам
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  {
+    const env = new THREE.Scene();
+    env.add(dome(0x6b6f74, 0xaeb4ba, 0x59616a, 0.85));
+    const soft = (w, h, x, y, z, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.material.color.setScalar(i); m.position.set(x, y, z); m.lookAt(0, 0.6, 0); env.add(m); };
+    soft(13, 2.6, 0, 9, 0, 7); soft(9, 2.2, 2, 4.6, -9, 3.6); soft(9, 2.2, -2, 4.6, 9, 3.0); soft(4.5, 2.4, 11, 4.2, 1, 2.6); soft(4.5, 2.4, -11, 4.2, -1, 2.4);
+    // тёмные полосы у горизонта дают кузову контур
+    const flag = (w, h, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: 0x15181c, side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, y, 0); env.add(m); };
+    flag(20, 0.9, 0, 1.2, -13); flag(20, 0.9, 0, 1.2, 13); flag(12, 0.9, 15, 1.2, 0); flag(12, 0.9, -15, 1.2, 0);
+    scene.environment = pmrem.fromScene(env, 0.015).texture;
+  }
 
   const camera = new THREE.PerspectiveCamera(38, 1, 0.03, 80);
   const HOME = { pos: new V3(4.9, 2.3, -4.6), tgt: new V3(0.15, 0.55, 0) };
@@ -119,55 +169,30 @@ window.L9App = async function (lib) {
   controls.maxDistance = 14;
   controls.maxPolarAngle = Math.PI * 0.97;
 
-  scene.add(new THREE.HemisphereLight(0xa8c8ff, 0x0a0d14, 0.6));
-  const key = new THREE.DirectionalLight(0xffffff, 1.35); key.position.set(4, 7, 3); scene.add(key);
-  const rimL = new THREE.DirectionalLight(0x48d0ff, 0.8); rimL.position.set(-5, 2.5, -4); scene.add(rimL);
-  const warm = new THREE.DirectionalLight(0xff8a6a, 0.3); warm.position.set(-3, 1, 5); scene.add(warm);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8b8f94, 0.55); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff6ea, 1.25); key.position.set(4, 7, -3); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xe6f0ff, 0.45); fill.position.set(-5, 3, 4); scene.add(fill);
 
-  // пол: сетка + свечение под машиной
-  const grid = new THREE.GridHelper(40, 160, 0x1d4260, 0x0c1824);
-  grid.material.transparent = true; grid.material.opacity = 0.6; grid.material.depthWrite = false;
-  scene.add(grid);
-  {
-    const gc = document.createElement('canvas'); gc.width = gc.height = 256;
-    const g = gc.getContext('2d');
-    const rg = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-    rg.addColorStop(0, 'rgba(70,175,255,0.38)'); rg.addColorStop(0.45, 'rgba(40,110,210,0.12)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, 256, 256);
-    const disk = new THREE.Mesh(new THREE.PlaneGeometry(9.5, 5.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(gc), transparent: true, depthWrite: false }));
-    disk.rotation.x = -Math.PI / 2; disk.position.y = 0.003; scene.add(disk);
-    // мягкая тень под машиной
+  // мягкая тень под машиной: из модели Blender (меш floor@shadow), до загрузки и без неё — простое пятно
+  const spot = (() => {
     const sc = document.createElement('canvas'); sc.width = sc.height = 128;
     const s2 = sc.getContext('2d');
     const sg = s2.createRadialGradient(64, 64, 8, 64, 64, 64);
-    sg.addColorStop(0, 'rgba(0,0,0,0.85)'); sg.addColorStop(0.6, 'rgba(0,0,0,0.45)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    sg.addColorStop(0, 'rgba(0,0,0,0.75)'); sg.addColorStop(0.6, 'rgba(0,0,0,0.38)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
     s2.fillStyle = sg; s2.fillRect(0, 0, 128, 128);
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.005; scene.add(shadow);
-  }
-  // частицы
-  let particles = null;
-  const NP = 520;
-  const pPos = new Float32Array(NP * 3), pVel = new Float32Array(NP);
-  for (let i = 0; i < NP; i++) {
-    pPos[i * 3] = (Math.random() - 0.5) * 18; pPos[i * 3 + 1] = Math.random() * 5; pPos[i * 3 + 2] = (Math.random() - 0.5) * 18;
-    pVel[i] = 0.02 + Math.random() * 0.07;
-  }
-  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-  {
-    const dc = document.createElement('canvas'); dc.width = dc.height = 32;
-    const g = dc.getContext('2d'); const rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
-    rg.addColorStop(0, 'rgba(255,255,255,1)'); rg.addColorStop(0.4, 'rgba(255,255,255,0.5)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
-    particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ color: 0x5fd4ff, size: 0.03, map: new THREE.CanvasTexture(dc), transparent: true, opacity: 0.6, depthWrite: false }));
-    scene.add(particles);
-  }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.003; scene.add(m); return m;
+  })();
 
   /* ---------------- модель ---------------- */
   const model = window.L9Model(lib);
   const prep = await prepareModel(model);
   console.info('Модель:', prep);
   scene.add(model.root);
+  if (prep.shadow) {
+    const m = new THREE.Mesh(prep.shadow, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthWrite: false, toneMapped: false }));
+    m.position.y = 0.002; m.renderOrder = -5; scene.add(m); spot.visible = false;
+  }
 
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
@@ -182,9 +207,59 @@ window.L9App = async function (lib) {
   composer.addPass(new OutputPass());
 
   const RED = new THREE.Color(0xff3048), AMBER = new THREE.Color(0xffb340), CYAN = new THREE.Color(0x3fc8ff), BLACK = new THREE.Color(0);
-  const edgeMat = new THREE.LineBasicMaterial({ color: 0x5ad6ff, transparent: true, opacity: 0.5, depthWrite: false });
+  const edgeMat = new THREE.LineBasicMaterial({ color: 0x1f3a50, transparent: true, opacity: 0.5, depthWrite: false });
 
   const PT = {};
+  /* фактура без картинок: кожа, ткань, ковёр, литьё — считается в шейдере по координатам детали */
+  const GRAIN = `
+    uniform vec3 uGr; varying vec3 vGp; varying vec3 vGn;
+    float gHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+    float gNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(mix(gHash(i), gHash(i + vec3(1, 0, 0)), f.x), mix(gHash(i + vec3(0, 1, 0)), gHash(i + vec3(1, 1, 0)), f.x), f.y),
+                 mix(mix(gHash(i + vec3(0, 0, 1)), gHash(i + vec3(1, 0, 1)), f.x), mix(gHash(i + vec3(0, 1, 1)), gHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+    vec2 gUv(vec3 p) { vec3 a = abs(vGn); return a.z > max(a.x, a.y) ? p.xy : (a.y > a.x ? p.zx : p.zy); }
+    float gH(vec3 p) {
+      #if GT == 1
+        return gNoise(p) * 0.7 + gNoise(p * 2.3) * 0.3;
+      #elif GT == 2 || GT == 5
+        vec2 u = gUv(p) * 3.14159; return 0.5 + 0.5 * sin(u.x) * sin(u.y);
+      #elif GT == 6
+        vec2 u = gUv(p); return abs(fract(u.x) - 0.5) * 2.0;
+      #else
+        return gNoise(p) * 0.6 + gNoise(p * 2.7) * 0.4;
+      #endif
+    }`;
+  function grain(mt) {
+    const g = mt.userData.grain; if (!g) return;
+    const u = { value: new V3(1000 / g[1], g[2], g[1] / 1000) };
+    mt.onBeforeCompile = s => {
+      s.uniforms.uGr = u;
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGp; varying vec3 vGn;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGp = position; vGn = normal;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n#define GT ${g[0]}\n${GRAIN}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          vec3 gp = vGp * uGr.x, gx = dFdx(gp), gy = dFdy(gp);
+          float gFade = 1.0 - smoothstep(0.30, 1.1, max(length(gx), length(gy))), gh = gH(gp);
+          #if GT == 5
+            { vec2 q = gUv(vGp); float px = max(length(dFdx(q)), length(dFdy(q)));
+              float s1 = 0.5 + 0.5 * cos(q.x * 6.28318 / 0.0075); s1 = mix(s1, 0.5, smoothstep(0.002, 0.006, px));
+              vec2 c = q / vec2(0.0225, 0.0190); c.x += 0.5 * mod(floor(c.y), 2.0); vec2 f = abs(fract(c) - 0.5);
+              float w = 0.02 + px * 40.0, box = (1.0 - smoothstep(0.17, 0.17 + w, f.x)) * (1.0 - smoothstep(0.26, 0.26 + w, f.y));
+              float hole = (1.0 - smoothstep(0.07, 0.07 + w, f.x)) * smoothstep(0.06 - w, 0.06, f.y);
+              float mo = box * (1.0 - hole) * (1.0 - smoothstep(0.004, 0.010, px));
+              diffuseColor.rgb *= 0.93 + 0.12 * s1; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.70, 0.71, 0.76), mo * 0.85); }
+          #endif
+          diffuseColor.rgb *= 1.0 + (gh - 0.5) * gFade * uGr.y * (GT == 3 ? 0.9 : GT == 6 ? 1.1 : GT == 2 || GT == 5 ? 0.5 : 0.16);`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          if (gFade > 0.01) {
+            vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
+            float dt = dot(sx, r1) * faceDirection, k = uGr.z * uGr.y * gFade * (GT == 1 ? 0.22 : 0.30);
+            vec3 gr = sign(dt) * ((gH(gp + gx) - gh) * k * r1 + (gH(gp + gy) - gh) * k * r2);
+            normal = normalize(abs(dt) * normal - gr);
+          }`);
+    };
+    mt.customProgramCacheKey = () => 'grain' + g[0];
+  }
   for (const id in model.parts) {
     const obj = model.parts[id];
     const meshes = [];
@@ -193,6 +268,7 @@ window.L9App = async function (lib) {
     meshes.forEach(m => {
       m.material = m.material.clone();
       const mt = m.material;
+      grain(mt);
       if (m.geometry.attributes.color) mt.vertexColors = true; // запечённые в Blender тени
       mt.userData.base = { opacity: mt.opacity, transparent: mt.transparent, emissive: mt.emissive ? mt.emissive.clone() : null };
       mats.push(mt);
@@ -214,6 +290,8 @@ window.L9App = async function (lib) {
       ex: 0, exT: 0, exVec: new V3(), exClock: 0,
     };
   }
+  // зеркало и динамик закреплены на передней двери — поворачиваются вместе с ней
+  const FOLLOW = { 'mirror-l': 'door-fl', 'mirror-r': 'door-fr', 'speaker-fl': 'door-fl', 'speaker-fr': 'door-fr' };
   const IDS = Object.keys(PT).filter(id => D.parts[id]);
   const CAR_C = new V3(0, 0.6, 0);
   const nameOf = id => (D.parts[id] ? D.parts[id].name : id);
@@ -650,6 +728,21 @@ window.L9App = async function (lib) {
   /* ---------------- указатель: наведение и клик ---------------- */
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
+  // быстрый поиск детали под курсором: деревья строятся в паузах; без библиотеки всё работает по-старому, только медленнее
+  import('https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.3/build/index.module.js').then(({ MeshBVH, acceleratedRaycast }) => {
+    const queue = []; for (const id in PT) queue.push(...PT[id].meshes);
+    const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(() => f({ timeRemaining: () => 8 }), 40));
+    ray.firstHitOnly = true;
+    const step = dl => {
+      let n = 0;
+      while (queue.length && (n++ < 4 || dl.timeRemaining() > 4)) {
+        const m = queue.pop();
+        try { if (!m.geometry.boundsTree) m.geometry.boundsTree = new MeshBVH(m.geometry); m.raycast = acceleratedRaycast; } catch (e) { /* останется обычный поиск */ }
+      }
+      if (queue.length) idle(step);
+    };
+    idle(step);
+  }).catch(() => { /* сеть не дала библиотеку */ });
   const ptr = { x: 0, y: 0, moved: false, inside: false, downX: 0, downY: 0, downT: 0, type: 'mouse' };
   const tip = $('#tip');
   function pick(x, y) {
@@ -750,7 +843,14 @@ window.L9App = async function (lib) {
         p.obj.quaternion.copy(p.baseQuat).multiply(qTmp);
         p.obj.position.copy(p.basePos).addScaledVector(p.exVec, p.ex);
       } else {
-        p.obj.position.copy(p.basePos).addScaledVector(p.mv, p.off).addScaledVector(p.exVec, p.ex);
+        p.obj.position.copy(p.basePos).addScaledVector(p.mv, p.off);
+        const dr = prep.added && PT[FOLLOW[id]];
+        if (dr) {
+          qTmp.setFromAxisAngle(dr.hAxis, dr.rm.angle * dr.off);
+          p.obj.position.sub(dr.basePos).applyQuaternion(qTmp).add(dr.basePos);
+          p.obj.quaternion.copy(qTmp).multiply(p.baseQuat);
+        }
+        p.obj.position.addScaledVector(p.exVec, p.ex);
       }
       const vis = p.a > 0.012;
       p.obj.visible = vis;
@@ -767,16 +867,10 @@ window.L9App = async function (lib) {
           if (b.emissive) m.emissive.copy(b.emissive).lerp(p.col, g * 0.55);
         }
         if (p.edges.length) {
-          const eo = (S.bodyMode === 'xray' ? 0.5 : p.a > 0.9 ? 0.05 : 0.2) * (p.a < 0.1 ? 0.35 : 1) * (S.bodyMode === 'hide' ? 0.6 : 1);
-          p.edges.forEach(e => { e.material.opacity = eo; });
+          const eo = (S.bodyMode === 'xray' ? 0.5 : p.a > 0.9 ? 0 : 0.2) * (p.a < 0.1 ? 0.35 : 1) * (S.bodyMode === 'hide' ? 0.6 : 1);
+          p.edges.forEach(e => { e.material.opacity = eo; e.visible = eo > 0; });
         }
       }
-    }
-
-    // частицы (в экономном режиме выключены)
-    if (!reduce && !Q.low) {
-      for (let i = 0; i < NP; i++) { pPos[i * 3 + 1] += pVel[i] * dt; if (pPos[i * 3 + 1] > 5) pPos[i * 3 + 1] = 0; }
-      pGeo.attributes.position.needsUpdate = true;
     }
 
     // маркер цели: кольца + линия, видны сквозь всё; подпись над линией
@@ -801,8 +895,8 @@ window.L9App = async function (lib) {
       if (ok) { tag.textContent = nameOf(S.target); tag.style.left = sx + 'px'; tag.style.top = sy + 'px'; }
     } else { tag.hidden = true; pin.visible = false; }
 
-    // рисуем кадр только когда что-то меняется (в обычном режиме — постоянно из-за частиц и пульса маркера)
-    const live = !Q.low && !reduce;
+    // рисуем кадр, только когда что-то меняется: пульс маркера у выбранной детали и первые секунды замера FPS
+    const live = (!Q.low && !reduce && !!S.target) || (!Q.userSet && !perf.done);
     if (live || moving || fly.t < 1 || S.playing || time < dirtyUntil || !booted) {
       composer.render();
       perf.frames++;
@@ -830,7 +924,6 @@ window.L9App = async function (lib) {
     if (byUser) { Q.userSet = true; try { localStorage.setItem('l9-low', on ? '1' : '0'); } catch (e) { /* без хранилища */ } }
     renderer.setPixelRatio(pixelRatio());
     onResize();
-    if (particles) particles.visible = !on;
     olTarget.edgeGlow = on ? 0 : 0.9; olTarget.pulsePeriod = on ? 0 : 2.2;
     olPath.edgeGlow = on ? 0 : 0.5;
     $('#b-low').setAttribute('aria-pressed', String(on));
@@ -855,5 +948,5 @@ window.L9App = async function (lib) {
   requestAnimationFrame(tick);
 
   // для отладки
-  window.L9 = { PT, S, select, goStep, camera, controls, fly };
+  window.L9 = { PT, S, select, goStep, camera, controls, fly, renderer, composer, prep };
 };

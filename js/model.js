@@ -2083,5 +2083,37 @@ window.L9Model = function (lib) {
     part('spare-wheel', sp, mv([0, 1, 0], 0.55));
   }
 
-  return { root, parts, meta };
+  // материалы нового кузова, вылепленного в Blender: в GLB меш называется <деталь>@<материал>
+  const D2 = THREE.DoubleSide;
+  const NEW = {
+    frame: std({ color: 0x0e0f10, roughness: 0.36, metalness: 0.1, side: D2 }),          // чёрные рамки окон
+    alloy: std({ color: 0xb4b9bf, metalness: 0.75, roughness: 0.32, side: D2 }),         // литой диск
+    rubber: std({ color: 0x131416, roughness: 0.86, side: D2 }),
+    mesh: std({ color: 0x0a0b0d, roughness: 0.8, side: D2 }),
+    chrome: std({ color: 0xe6ebf0, metalness: 0.95, roughness: 0.16, side: D2 }),
+    iron: std({ color: 0x4a4f55, metalness: 0.6, roughness: 0.6, side: D2 }),
+    mirror: std({ color: 0xdfe6ec, metalness: 1, roughness: 0.02 }),
+    amber: std({ color: 0xf08a12, roughness: 0.18, emissive: 0x3a1a00, side: D2 }),
+    clear: std({ color: 0x05070a, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.10 }),  // стекло фары
+    lens: std({ color: 0xa80f1c, roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.84, emissive: 0x2a0006, side: D2 }),
+    glass: std({ color: 0x0a0f13, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.58, side: D2 }),   // стёкла с лёгкой тонировкой
+    red: std({ color: 0xa50f1c, roughness: 0.25, emissive: 0x1c0004, side: D2 }),
+    gloss: std({ color: 0x0a0b0c, roughness: 0.38, metalness: 0.1, side: D2 }),
+    trim: std({ color: 0x1b1d20, roughness: 0.68, side: D2 }),
+  };
+  // материалы подкапотки, салона и ходовой: список общий с Blender (blender/body/mats.py)
+const LIB = {"coverS":{"c":12896458,"m":0.55,"r":0.4,"o":1,"g":[4,0.9,0.25]},"cast":{"c":10133668,"m":0.6,"r":0.56,"o":1,"g":[4,1.1,0.55]},"castD":{"c":7304569,"m":0.55,"r":0.62,"o":1,"g":[4,1.1,0.6]},"castI":{"c":4869456,"m":0.5,"r":0.72,"o":1,"g":[4,1.3,0.7]},"plB":{"c":1513755,"m":0,"r":0.52,"o":1,"g":[1,1.1,0.22]},"plM":{"c":1974307,"m":0,"r":0.72,"o":1,"g":[1,1.3,0.35]},"rubB":{"c":1250325,"m":0,"r":0.66,"o":1},"rubG":{"c":2434858,"m":0,"r":0.8,"o":1},"shieldS":{"c":11577240,"m":0.75,"r":0.42,"o":1,"g":[4,1.6,0.5]},"zinc":{"c":12633287,"m":0.9,"r":0.34,"o":1},"zincY":{"c":13215840,"m":0.85,"r":0.38,"o":1},"alP":{"c":13225425,"m":0.92,"r":0.28,"o":1},"steelD":{"c":6120039,"m":0.8,"r":0.42,"o":1},"steelS":{"c":11778237,"m":1,"r":0.22,"o":1},"cop":{"c":11825468,"m":0.85,"r":0.36,"o":1},"tankW":{"c":15328986,"m":0,"r":0.42,"o":0.93},"capW":{"c":15000020,"m":0,"r":0.5,"o":1},"batW":{"c":15132906,"m":0,"r":0.42,"o":1},"batB":{"c":1777186,"m":0,"r":0.5,"o":1},"lblW":{"c":15790578,"m":0,"r":0.55,"o":1},"lblY":{"c":15771676,"m":0,"r":0.5,"o":1},"lblB":{"c":2051996,"m":0,"r":0.5,"o":1},"lblG":{"c":3115606,"m":0,"r":0.5,"o":1},"lblR":{"c":12854828,"m":0,"r":0.45,"o":1},"ink":{"c":1513498,"m":0,"r":0.6,"o":1},"yel":{"c":15261616,"m":0,"r":0.5,"o":1},"yelO":{"c":15773728,"m":0,"r":0.45,"o":1},"redP":{"c":12590886,"m":0,"r":0.42,"o":1},"conn":{"c":10132895,"m":0,"r":0.5,"o":1},"connK":{"c":2500651,"m":0,"r":0.5,"o":1},"loomK":{"c":1710877,"m":0,"r":0.58,"o":1},"beltR":{"c":1118739,"m":0,"r":0.82,"o":1},"fin":{"c":7764864,"m":0.7,"r":0.5,"o":1,"g":[6,1.7,1.0]},"springB":{"c":1382170,"m":0.3,"r":0.4,"o":1},"greyC":{"c":8027006,"m":0.25,"r":0.46,"o":1},"ledG":{"c":3129178,"m":0,"r":0.5,"o":1,"e":1739324},"alcan":{"c":2237223,"m":0,"r":0.95,"o":1,"g":[3,1.4,0.6]},"cone":{"c":1052947,"m":0,"r":0.55,"o":1},"dashD":{"c":2237479,"m":0,"r":0.74,"o":1,"g":[1,1.5,0.5]},"greyL":{"c":6579559,"m":0,"r":0.66,"o":1,"g":[1,1.5,0.42]},"greyM":{"c":5461079,"m":0,"r":0.68,"o":1,"g":[1,1.5,0.42]},"leath":{"c":1776670,"m":0,"r":0.56,"o":1,"g":[1,1.9,0.6]},"fabS":{"c":5987424,"m":0,"r":0.96,"o":1,"g":[2,1.6,0.5]},"fabP":{"c":7303285,"m":0,"r":0.97,"o":1,"g":[5,2.2,0.6]},"fabD":{"c":3421755,"m":0,"r":0.96,"o":1,"g":[2,1.8,0.5]},"crpt":{"c":2763566,"m":0,"r":1,"o":1,"g":[3,1.8,1.0]},"roofC":{"c":10000014,"m":0,"r":1,"o":1,"g":[2,1.5,0.35]},"knob":{"c":1184533,"m":0,"r":0.48,"o":1},"silvP":{"c":10199206,"m":0.55,"r":0.38,"o":1},"face":{"c":526602,"m":0,"r":0.5,"o":1},"tickW":{"c":15922422,"m":0,"r":0.6,"o":1,"e":9080982},"needR":{"c":16730902,"m":0,"r":0.5,"o":1,"e":13777416},"lcd":{"c":10464890,"m":0,"r":0.35,"o":1,"e":3751978},"glsC":{"c":658446,"m":0,"r":0.02,"o":0.16},"mirS":{"c":14673644,"m":1,"r":0.03,"o":1},"web":{"c":2763566,"m":0,"r":0.8,"o":1,"g":[2,1.1,0.4]},"matR":{"c":1316118,"m":0,"r":0.85,"o":1,"g":[3,2.0,0.5]}};
+  const made = {}, DIM = new Set(['dashD', 'greyL', 'greyM', 'greyC', 'leath', 'fabS', 'fabP', 'fabD', 'crpt', 'roofC', 'web', 'knob']);
+  const libMat = m => {
+    const q = LIB[m]; if (!q) return null;
+    if (!made[m]) {
+      made[m] = std({ color: q.c, metalness: q.m, roughness: q.r, transparent: q.o < 1, opacity: q.o, emissive: q.e || 0, side: D2 });
+      if (q.g) made[m].userData.grain = q.g;
+      if (DIM.has(m)) made[m].envMapIntensity = 0.55;       // в салоне под крышей света меньше
+    }
+    return made[m];
+  };
+  const matOf = (id, m) => libMat(m) || (m === 'black' && (/^liner/.test(id) ? M.black : /^(trim|door|cowl|wipers|hood)/.test(id) ? M.trim : NEW.gloss))
+    || (m === 'dark' && (/^trim/.test(id) ? M.dark : NEW.mesh)) || NEW[m] || { reflector: M.housing, wheel: NEW.alloy, dash: M.dashD }[m] || M[m] || M.plastic;
+  return { root, parts, meta, matOf };
 };
